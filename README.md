@@ -162,11 +162,15 @@ cleaner_webos/
 
 ## Сборка и установка
 
-### Требования
-- Телевизор LG webOS с **root-доступом** (через **Homebrew Channel / `webosbrew`**) и включённым SSH.
-- На ПК для пересборки пакета — установленный webOS CLI (`ares-package`).
+> [!IMPORTANT]
+> Установка `.ipk` пакета устанавливает **только графическое web-приложение**. Фоновый демон `cleaner-daemon.js` (работающий с `root`-правами) нужно скопировать на ТВ и добавить в автозапуск **отдельно по SSH** — без него приложение покажет ошибку связи со службой.
 
-### 1. Сборка IPK на ПК
+### Требования
+- Телевизор LG webOS с **root-доступом** через **Homebrew Channel (`webosbrew`)** и включённым **SSH** (включается в настройках Homebrew Channel на ТВ).
+- Клиент `ssh` и `scp` на ПК (в Windows 10/11 встроен OpenSSH).
+- На ПК для пересборки `.ipk` из исходников — webOS CLI (`ares-package`; если устанавливаете готовый пакет из `dist/` или из GitHub Releases, `ares-package` не нужен).
+
+### 1. Сборка IPK на ПК *(если собираете из исходников)*
 
 ```sh
 ares-package app/cleaner -o dist
@@ -174,30 +178,75 @@ ares-package app/cleaner -o dist
 
 Готовый пакет сохраняется в `dist/com.sancho.cleaner_1.2.0_all.ipk`.
 
-### 2. Развёртывание демона на ТВ (по SSH)
+### 2. Установка и запуск демона на ТВ (по SSH)
 
-Скопируйте файлы из `daemon/` на ТВ в `/var/lib/webosbrew/cleaner/` и запустите демон:
+#### Шаг 1. Создайте каталог на ТВ
+Подключитесь к ТВ по SSH или создайте папку одной командой с ПК:
 
 ```sh
-mkdir -p /var/lib/webosbrew/cleaner
+ssh root@<IP_ТВ> "mkdir -p /var/lib/webosbrew/cleaner"
+```
+
+#### Шаг 2. Скопируйте файлы демона на ТВ
+Выполните из корня репозитория (или из папки, куда скачали файлы из `daemon/`):
+
+```sh
+scp -O daemon/cleaner-daemon.js daemon/start.sh daemon/stop.sh root@<IP_ТВ>:/var/lib/webosbrew/cleaner/
+```
+
+> [!NOTE]
+> Флаг `-O` включает классический протокол SCP — на старом webOS (Dropbear без SFTP-подсистемы) современный `scp` без `-O` обычно завершается ошибкой `subsystem request failed`.
+
+#### Шаг 3. Выдайте права и запустите демон
+Зайдите на ТВ (`ssh root@<IP_ТВ>`) и выполните:
+
+```sh
+sed -i 's/\r$//' /var/lib/webosbrew/cleaner/start.sh /var/lib/webosbrew/cleaner/stop.sh
 chmod +x /var/lib/webosbrew/cleaner/start.sh /var/lib/webosbrew/cleaner/stop.sh
 /var/lib/webosbrew/cleaner/start.sh
 ```
 
-Для автозапуска демона при старте ТВ создайте симлинк в `/var/lib/webosbrew/init.d/` (имя должно быть без расширения `.sh`, чтобы его подхватил `run-parts`):
+*(Команда `sed -i 's/\r$//'` убирает переводы строк Windows `CRLF`, если файлы скачивались на Windows с `autocrlf`.)*
+
+Проверьте, что демон запустился и отвечает:
 
 ```sh
-ln -sf /var/lib/webosbrew/cleaner/start.sh /var/lib/webosbrew/init.d/70-cleanerdaemon
+curl -s http://127.0.0.1:9988/ping
 ```
+
+Ожидаемый ответ: `{"ok":true,"version":"1.2.2","pid":...,"uptimeSec":...}`.
+
+#### Шаг 4. Добавьте демон в автозапуск ТВ
+Создайте симлинк в `/var/lib/webosbrew/init.d/` (имя **обязательно без точки и расширения `.sh`**, иначе BusyBox `run-parts` его проигнорирует):
+
+```sh
+mkdir -p /var/lib/webosbrew/init.d
+ln -sf /var/lib/webosbrew/cleaner/start.sh /var/lib/webosbrew/init.d/70-cleanerdaemon
+run-parts --test /var/lib/webosbrew/init.d
+```
+
+Если `run-parts --test` вывел `/var/lib/webosbrew/init.d/70-cleanerdaemon`, демон будет автоматически запускаться при каждом включении ТВ через `/var/lib/webosbrew/startup.sh`.
+
+> [!TIP]
+> - **Обновление демона**: скопируйте новый `cleaner-daemon.js` через `scp -O` в `/var/lib/webosbrew/cleaner/` и выполните `/var/lib/webosbrew/cleaner/stop.sh && /var/lib/webosbrew/cleaner/start.sh`.
+> - **Другие пользовательские демоны / скрипты**: любые свои скрипты автозапуска можно аналогично размещать в `/var/lib/webosbrew/init.d/` (исполняемый файл без `.` в имени, например `80-mydaemon`); впоследствии ими можно управлять (включать/отключать) прямо из секции **«Автозапуск»** приложения, кроме защищённого `70-cleanerdaemon`.
 
 ### 3. Установка и запуск приложения на ТВ
 
-Скопируйте `dist/com.sancho.cleaner_1.2.0_all.ipk` в `/media/developer/temp/` на ТВ и установите (по подписке дождитесь `"state":"installed"`):
+Скопируйте `dist/com.sancho.cleaner_1.2.0_all.ipk` с ПК в `/media/developer/temp/` на ТВ:
+
+```sh
+scp -O dist/com.sancho.cleaner_1.2.0_all.ipk root@<IP_ТВ>:/media/developer/temp/
+```
+
+Затем на ТВ установите пакет (по подписке дождитесь `"state":"installed"`, после чего нажмите `Ctrl+C`):
 
 ```sh
 luna-send -i luna://com.webos.appInstallService/dev/install \
 '{"id":"com.sancho.cleaner","ipkUrl":"/media/developer/temp/com.sancho.cleaner_1.2.0_all.ipk","subscribe":true}'
 ```
+
+*(Если на ПК используется старый `ares-install` поверх Node.js v22+, он может падать с ошибкой `isDate is not a function` — установка через `scp -O` + `luna-send` работает независимо от версии Node на ПК.)*
 
 Запуск приложения:
 
