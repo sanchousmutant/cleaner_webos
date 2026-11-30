@@ -7,9 +7,11 @@ var fs = require('fs');
 var path = require('path');
 var cp = require('child_process');
 
-var VERSION = '1.2.1';
+var VERSION = '1.2.2';
 var HOST = '127.0.0.1';
 var PORT = 9988;
+var LOG_HOST = '0.0.0.0';
+var LOG_PORT = 9989;
 var LUNA = '/usr/bin/luna-send';
 var LOG = '/tmp/cleaner-daemon.log';
 var PIDFILE = '/tmp/cleaner-daemon.pid';
@@ -1817,17 +1819,255 @@ function clean(req, cb) {
     });
 }
 
-function sendJson(res, code, obj) {
+function sendJson(res, code, obj, noCors) {
     var body = JSON.stringify(obj);
-    res.writeHead(code, {
+    var headers = {
         'Content-Type': 'application/json; charset=utf-8',
-        'Content-Length': Buffer.byteLength(body),
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'Content-Length': Buffer.byteLength(body, 'utf8'),
+        'Cache-Control': 'no-cache'
+    };
+    if (!noCors) {
+        headers['Access-Control-Allow-Origin'] = '*';
+        headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+        headers['Access-Control-Allow-Headers'] = 'Content-Type';
+    }
+    res.writeHead(code, headers);
+    res.end(body);
+}
+
+function sendText(res, code, contentType, body) {
+    var text = String(body || '');
+    res.writeHead(code, {
+        'Content-Type': contentType,
+        'Content-Length': Buffer.byteLength(text, 'utf8'),
         'Cache-Control': 'no-cache'
     });
-    res.end(body);
+    res.end(text);
+}
+
+function isLocalRequest(req) {
+    var addr = '';
+    if (req && req.connection && req.connection.remoteAddress) {
+        addr = String(req.connection.remoteAddress);
+    } else if (req && req.socket && req.socket.remoteAddress) {
+        addr = String(req.socket.remoteAddress);
+    }
+    return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function readLastResultSafe() {
+    try {
+        return JSON.parse(fs.readFileSync(LAST_RESULT, 'utf8'));
+    } catch (e) {
+        return null;
+    }
+}
+
+function readLogTail(limitParam) {
+    var raw = '';
+    try {
+        raw = fs.readFileSync(LOG, 'utf8');
+    } catch (e) {
+        return { totalLines: 0, lines: [], text: '' };
+    }
+    var all = raw.split(/\r?\n/);
+    if (all.length && all[all.length - 1] === '') {
+        all.pop();
+    }
+    var total = all.length;
+    var lines = all;
+    if (limitParam !== 'all') {
+        var n = parseInt(limitParam, 10);
+        if (!n || n < 1) {
+            n = 200;
+        }
+        if (n > 2000) {
+            n = 2000;
+        }
+        if (all.length > n) {
+            lines = all.slice(all.length - n);
+        }
+    }
+    return {
+        totalLines: total,
+        lines: lines,
+        text: lines.join('\n')
+    };
+}
+
+function buildLogsPayload(query) {
+    var tail = readLogTail(query && query.lines);
+    return {
+        ok: true,
+        version: VERSION,
+        pid: process.pid,
+        uptimeSec: Math.round(process.uptime()),
+        tvUptimeSec: readUptime(),
+        logFile: LOG,
+        totalLines: tail.totalLines,
+        linesShown: tail.lines.length,
+        lines: tail.lines,
+        logText: tail.text,
+        lastResult: readLastResultSafe()
+    };
+}
+
+function renderLogsHtml() {
+    return [
+        '<!DOCTYPE html>',
+        '<html lang="ru">',
+        '<head>',
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width,initial-scale=1">',
+        '<title>Очистка ТВ — Логи</title>',
+        '<style>',
+        '*{box-sizing:border-box}',
+        'html,body{max-width:100%;overflow-x:hidden}',
+        'body{margin:0;padding:16px;background:#000;color:#F0ECE4;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.45}',
+        '.wrap{width:100%;max-width:980px;margin:0 auto}',
+        '.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}',
+        '.title{font-size:22px;font-weight:800;color:#FD312E}',
+        '.badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#262626;border:1px solid #4A4946;color:#747A7E;font-size:12px;font-weight:600}',
+        '.meta{color:#747A7E;font-size:13px;margin-bottom:14px;overflow-wrap:anywhere}',
+        '.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}',
+        '.btn{appearance:none;border:0;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;background:#4A4946;color:#F0ECE4;text-decoration:none;display:inline-block}',
+        '.btn.primary{background:#A50034;color:#FFF}',
+        '.btn.active{background:#FD312E;color:#FFF}',
+        '.card{width:100%;min-width:0;background:#262626;border:1px solid #4A4946;border-radius:14px;padding:14px;margin-bottom:14px}',
+        '.card h2{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:#CBC8C2;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center}',
+        '.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}',
+        '.stat{min-width:0;background:#181818;border-radius:10px;padding:10px}',
+        '.stat .v{font-size:18px;font-weight:700;color:#FFF}',
+        '.stat .l{font-size:12px;color:#747A7E;margin-top:2px}',
+        '.err{color:#FD312E;margin-top:8px;font-size:13px}',
+        '.logbox{width:100%;max-width:100%;background:#0D0D0D;border:1px solid #4A4946;border-radius:10px;padding:10px;max-height:62vh;overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}',
+        '.line{padding:1px 0}',
+        '.line.err{color:#FD312E}',
+        '.line.ok{color:#FFF}',
+        '.line.dim{color:#CBC8C2}',
+        '</style>',
+        '</head>',
+        '<body>',
+        '<div class="wrap">',
+        '  <div class="top">',
+        '    <div class="title">Очистка ТВ · Логи</div>',
+        '    <span class="badge">READ-ONLY · PORT ' + LOG_PORT + '</span>',
+        '  </div>',
+        '  <div class="meta" id="meta">Загрузка...</div>',
+        '  <div class="bar">',
+        '    <button class="btn primary" id="refreshBtn" type="button">Обновить</button>',
+        '    <button class="btn active" id="autoBtn" type="button">Авто: 5с</button>',
+        '    <button class="btn" id="bottomBtn" type="button">Вниз</button>',
+        '    <select class="btn" id="limitSel">',
+        '      <option value="100">100 строк</option>',
+        '      <option value="200" selected>200 строк</option>',
+        '      <option value="500">500 строк</option>',
+        '      <option value="all">Все строки</option>',
+        '    </select>',
+        '    <a class="btn" href="/logs?format=json" target="_blank">JSON</a>',
+        '    <a class="btn" href="/logs?raw=1" target="_blank">RAW</a>',
+        '    <a class="btn" href="/last-result" target="_blank">last-result</a>',
+        '  </div>',
+        '  <div class="card">',
+        '    <h2><span>Последний результат очистки</span><span id="resTime" style="font-weight:400;color:#747A7E;text-transform:none"></span></h2>',
+        '    <div id="lastRes" style="color:#747A7E">Загрузка...</div>',
+        '  </div>',
+        '  <div class="card">',
+        '    <h2><span>Журнал демона</span><span id="logCount" style="font-weight:400;color:#747A7E;text-transform:none"></span></h2>',
+        '    <div class="logbox" id="logBox">Загрузка...</div>',
+        '  </div>',
+        '</div>',
+        '<script>',
+        '(function(){',
+        '  var autoOn = true;',
+        '  var timer = null;',
+        '  var limitSel = document.getElementById("limitSel");',
+        '  var logBox = document.getElementById("logBox");',
+        '  var meta = document.getElementById("meta");',
+        '  var lastRes = document.getElementById("lastRes");',
+        '  var resTime = document.getElementById("resTime");',
+        '  var logCount = document.getElementById("logCount");',
+        '  var autoBtn = document.getElementById("autoBtn");',
+        '  function fmtUptime(s){s=Number(s)||0;var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return (h?h+"ч ":"")+(m?m+"м ":"")+sec+"с";}',
+        '  function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}',
+        '  function renderResult(r){',
+        '    if(!r){resTime.textContent="";lastRes.innerHTML="<span style=\\"color:#747A7E\\">Очистка ещё не выполнялась.</span>";return;}',
+        '    resTime.textContent=r.finishedAt?new Date(r.finishedAt).toLocaleString():"";',
+        '    var f=r.freed||{};',
+        '    var html="<div class=\\"grid\\">"+',
+        '      "<div class=\\"stat\\"><div class=\\"v\\">"+esc(f.storageText||"0 КБ")+"</div><div class=\\"l\\">Flash</div></div>"+',
+        '      "<div class=\\"stat\\"><div class=\\"v\\">"+esc(f.ramText||"0 КБ")+"</div><div class=\\"l\\">ОЗУ</div></div>"+',
+        '      "<div class=\\"stat\\"><div class=\\"v\\">"+((r.removedApps&&r.removedApps.length)||0)+"</div><div class=\\"l\\">Удалено прил.</div></div>"+',
+        '      "<div class=\\"stat\\"><div class=\\"v\\">"+((r.closedApps&&r.closedApps.length)||0)+"</div><div class=\\"l\\">Закрыто прил.</div></div>"+',
+        '      "<div class=\\"stat\\"><div class=\\"v\\">"+((r.stoppedServices&&r.stoppedServices.length)||0)+"</div><div class=\\"l\\">Остановлено</div></div>"+',
+        '      "</div>";',
+        '    if(r.errors&&r.errors.length){html+="<div class=\\"err\\">Ошибки: "+esc(r.errors.join(" · "))+"</div>";}',
+        '    lastRes.innerHTML=html;',
+        '  }',
+        '  function renderLogs(lines){',
+        '    var atBottom=(logBox.scrollHeight-logBox.scrollTop-logBox.clientHeight)<40;',
+        '    if(!lines||!lines.length){logBox.innerHTML="<span style=\\"color:#747A7E\\">Лог пуст.</span>";return;}',
+        '    var out=[];',
+        '    for(var i=0;i<lines.length;i++){',
+        '      var ln=lines[i];',
+        '      var cls="dim";',
+        '      if(/error|ошибка|failed|\\bfail\\b/i.test(ln)&&!/\\berrors=0\\b/i.test(ln)){cls="err";}',
+        '      else if(/listening|clean done|autostart/i.test(ln)){cls="ok";}',
+        '      out.push("<div class=\\"line "+cls+"\\">"+esc(ln)+"</div>");',
+        '    }',
+        '    logBox.innerHTML=out.join("");',
+        '    if(atBottom){logBox.scrollTop=logBox.scrollHeight;}',
+        '  }',
+        '  function load(){',
+        '    var x=new XMLHttpRequest();',
+        '    x.open("GET","/logs?format=json&lines="+encodeURIComponent(limitSel.value)+"&_="+Date.now(),true);',
+        '    x.onreadystatechange=function(){',
+        '      if(x.readyState!==4)return;',
+        '      if(x.status!==200){meta.textContent="Ошибка загрузки: HTTP "+x.status;return;}',
+        '      try{',
+        '        var d=JSON.parse(x.responseText);',
+        '        meta.textContent="Демон v"+d.version+" · PID "+d.pid+" · аптайм демона "+fmtUptime(d.uptimeSec)+" · аптайм ТВ "+fmtUptime(d.tvUptimeSec);',
+        '        logCount.textContent=d.linesShown+" из "+d.totalLines+" строк";',
+        '        renderResult(d.lastResult);',
+        '        renderLogs(d.lines);',
+        '      }catch(e){meta.textContent="Ошибка разбора ответа";}',
+        '    };',
+        '    x.send();',
+        '  }',
+        '  function resetTimer(){',
+        '    if(timer){clearInterval(timer);timer=null;}',
+        '    if(autoOn){timer=setInterval(load,5000);}',
+        '  }',
+        '  document.getElementById("refreshBtn").onclick=load;',
+        '  document.getElementById("bottomBtn").onclick=function(){logBox.scrollTop=logBox.scrollHeight;};',
+        '  limitSel.onchange=load;',
+        '  autoBtn.onclick=function(){',
+        '    autoOn=!autoOn;',
+        '    autoBtn.textContent=autoOn?"Авто: 5с":"Авто: Выкл";',
+        '    autoBtn.className=autoOn?"btn active":"btn";',
+        '    resetTimer();',
+        '  };',
+        '  load();',
+        '  resetTimer();',
+        '})();',
+        '</script>',
+        '</body>',
+        '</html>'
+    ].join('\n');
+}
+
+function serveLogsRequest(req, res, u, noCors) {
+    var q = u.query || {};
+    var fmt = String(q.format || '').toLowerCase();
+    var raw = String(q.raw || '');
+    var accept = String((req.headers && req.headers.accept) || '').toLowerCase();
+    if (u.pathname === '/logs.txt' || raw === '1' || raw === 'true' || fmt === 'text' || fmt === 'raw') {
+        return sendText(res, 200, 'text/plain; charset=utf-8', readLogTail(q.lines).text);
+    }
+    if (u.pathname === '/logs.json' || fmt === 'json' || (u.pathname === '/logs' && accept.indexOf('text/html') < 0)) {
+        return sendJson(res, 200, buildLogsPayload(q), noCors);
+    }
+    return sendText(res, 200, 'text/html; charset=utf-8', renderLogsHtml());
 }
 
 function readBody(req, cb) {
@@ -1876,6 +2116,9 @@ function handle(req, res) {
         });
     }
     if (req.method === 'GET' && u.pathname === '/scan') {
+        if (!isLocalRequest(req)) {
+            return sendJson(res, 403, { ok: false, error: 'local access only' });
+        }
         return scan(function (err, data) {
             if (err) {
                 return sendJson(res, 500, { ok: false, error: String(err.message || err) });
@@ -1884,17 +2127,22 @@ function handle(req, res) {
         });
     }
     if (req.method === 'GET' && u.pathname === '/last-result') {
-        var result = null;
-        try {
-            result = JSON.parse(fs.readFileSync(LAST_RESULT, 'utf8'));
-        } catch (e) {}
-        return sendJson(res, 200, { ok: true, result: result });
+        return sendJson(res, 200, { ok: true, result: readLastResultSafe() });
+    }
+    if (req.method === 'GET' && (u.pathname === '/logs' || u.pathname === '/logs.json' || u.pathname === '/logs.txt')) {
+        return serveLogsRequest(req, res, u, false);
     }
     if (req.method === 'GET' && u.pathname === '/report') {
+        if (!isLocalRequest(req)) {
+            return sendJson(res, 403, { ok: false, error: 'local access only' });
+        }
         log('REPORT: ' + (u.query.msg || ''));
         return sendJson(res, 200, { ok: true });
     }
     if (req.method === 'POST' && u.pathname === '/clean') {
+        if (!isLocalRequest(req)) {
+            return sendJson(res, 403, { ok: false, error: 'local access only' });
+        }
         if (cleaning) {
             return sendJson(res, 409, { ok: false, error: 'Очистка уже выполняется' });
         }
@@ -1913,6 +2161,9 @@ function handle(req, res) {
         });
     }
     if (req.method === 'POST' && u.pathname === '/autostart') {
+        if (!isLocalRequest(req)) {
+            return sendJson(res, 403, { ok: false, error: 'local access only' });
+        }
         if (cleaning) {
             return sendJson(res, 409, { ok: false, error: 'Выполняется очистка, повторите позже' });
         }
@@ -1930,6 +2181,32 @@ function handle(req, res) {
         });
     }
     sendJson(res, 404, { ok: false, error: 'not found' });
+}
+
+function handleReadOnly(req, res) {
+    var u = url.parse(req.url, true);
+    if (u.pathname === '/clean' || u.pathname === '/autostart' || u.pathname === '/scan' || u.pathname === '/report') {
+        return sendJson(res, 403, { ok: false, error: 'read-only port: use 127.0.0.1:' + PORT }, true);
+    }
+    if (req.method !== 'GET') {
+        return sendJson(res, 405, { ok: false, error: 'method not allowed: GET only' }, true);
+    }
+    if (u.pathname === '/ping') {
+        return sendJson(res, 200, {
+            ok: true,
+            version: VERSION,
+            pid: process.pid,
+            uptimeSec: Math.round(process.uptime()),
+            readOnly: true
+        }, true);
+    }
+    if (u.pathname === '/last-result') {
+        return sendJson(res, 200, { ok: true, result: readLastResultSafe() }, true);
+    }
+    if (u.pathname === '/' || u.pathname === '/logs' || u.pathname === '/logs.json' || u.pathname === '/logs.txt') {
+        return serveLogsRequest(req, res, u, true);
+    }
+    sendJson(res, 404, { ok: false, error: 'not found' }, true);
 }
 
 function stopDisabledAutostart(cfg, cb) {
@@ -2116,6 +2393,13 @@ function main() {
     server.listen(PORT, HOST, function () {
         log('cleaner-daemon ' + VERSION + ' listening on ' + HOST + ':' + PORT + ' pid=' + process.pid);
         scheduleBootAutostart();
+    });
+    var logServer = http.createServer(handleReadOnly);
+    logServer.on('error', function (e) {
+        log('readonly log server error: ' + e.message);
+    });
+    logServer.listen(LOG_PORT, LOG_HOST, function () {
+        log('cleaner-daemon readonly logs listening on ' + LOG_HOST + ':' + LOG_PORT);
     });
     process.on('SIGTERM', shutdown);
     process.on('SIGINT', shutdown);

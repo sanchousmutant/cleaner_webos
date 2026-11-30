@@ -7,7 +7,7 @@
   <p>
     <img src="https://img.shields.io/badge/webOS-1.4%2B-747A7E?style=flat-square" alt="webOS 1.4+" />
     <img src="https://img.shields.io/badge/app-v1.2.0-FD312E?style=flat-square" alt="Версия приложения 1.2.0" />
-    <img src="https://img.shields.io/badge/daemon-v1.2.1-A50034?style=flat-square" alt="Версия демона 1.2.1" />
+    <img src="https://img.shields.io/badge/daemon-v1.2.2-A50034?style=flat-square" alt="Версия демона 1.2.2" />
     <img src="https://img.shields.io/badge/Node.js-v0.10.15%2B-4A4946?style=flat-square" alt="Node.js v0.10.15+" />
     <img src="https://img.shields.io/badge/root-webosbrew-262626?style=flat-square" alt="Требуется root (webosbrew)" />
   </p>
@@ -22,7 +22,7 @@
 </div>
 
 > [!NOTE]
-> Проверено на телевизоре **LG 42LB671V-ZF** (**webOS 1.4.0**, прошивка `05.05.70`). Текущая версия приложения: **1.2.0** (`app/cleaner/appinfo.json`), версия демона: **1.2.1** (`daemon/cleaner-daemon.js`).
+> Проверено на телевизоре **LG 42LB671V-ZF** (**webOS 1.4.0**, прошивка `05.05.70`). Текущая версия приложения: **1.2.0** (`app/cleaner/appinfo.json`), версия демона: **1.2.2** (`daemon/cleaner-daemon.js`).
 
 ---
 
@@ -120,7 +120,7 @@ cleaner_webos/
 │   │   └── largeIcon.png                  # Большая иконка приложения (98×98)
 │   └── testapp/                           # Тестовое приложение проверки связи с демоном (com.sancho.cleanertest)
 ├── daemon/
-│   ├── cleaner-daemon.js                  # Локальный HTTP-демон (127.0.0.1:9988, v1.2.1)
+│   ├── cleaner-daemon.js                  # HTTP-демон (127.0.0.1:9988 + read-only 0.0.0.0:9989, v1.2.2)
 │   ├── start.sh                           # Запуск демона
 │   └── stop.sh                            # Остановка демона
 ├── diagnostics/                           # Скрипт diag.sh и дампы диагностики ТВ
@@ -130,6 +130,7 @@ cleaner_webos/
 ├── launch_app.sh                          # Запуск приложения через luna-send
 ├── preview_autostart.png                  # Превью главного экрана (палитра LG / webOS, 1280×720)
 ├── preview.png                            # Превью раскрытого списка (палитра LG / webOS, 1280×720)
+├── phone_logs.png                         # Скриншот веб-просмотра логов с телефона (порт 9989)
 └── README.md
 ```
 
@@ -137,21 +138,25 @@ cleaner_webos/
 
 ## API локального демона
 
-`daemon/cleaner-daemon.js` (версия **1.2.1**) слушает `127.0.0.1:9988` и совместим с Node.js `v0.10.15` на ТВ.
+`daemon/cleaner-daemon.js` (версия **1.2.2**, совместим с Node.js `v0.10.15` на ТВ) поднимает два HTTP-сервера:
+- **`127.0.0.1:9988`** — основной API для приложения на ТВ (мутирующие маршруты `POST /clean`, `POST /autostart`, а также `GET /scan` и `GET /report` дополнительно проверяют локальный адрес `127.0.0.1`).
+- **`0.0.0.0:9989`** — безопасный **read-only** веб-интерфейс просмотра логов и последнего отчёта из домашней сети (например, с телефона по адресу `http://<IP_ТВ>:9989/` или `http://<IP_ТВ>:9989/logs`).
 
 - Лог работы: `/tmp/cleaner-daemon.log` *(исключён из очистки `/tmp`)*
 - PID-файл: `/tmp/cleaner-daemon.pid`
 - Конфигурация автозапуска: `/var/lib/webosbrew/cleaner/autostart.json`
 - Последний отчёт: `/var/lib/webosbrew/cleaner/last-result.json`
 
-| Метод и путь | Описание |
-| --- | --- |
-| `GET /ping` | Проверка доступности, версии, PID и аптайма демона |
-| `GET /scan` | Сканирование памяти, разделов, кэшей, остатков, приложений, служб и автозапуска *(кэш 5 с)* |
-| `POST /clean` | Выполнение выбранной очистки (`targets`, `orphans`, `removeApps`, `closeApps`, `services`, `dropCaches`) |
-| `POST /autostart` | Сохранение и применение списка отключённых служб и `init.d`-скриптов (`{ "disabled": [...] }`) |
-| `GET /last-result` | Последний сохранённый результат очистки |
-| `GET /report?msg=...` | Запись отладочных сообщений клиента в лог демона |
+| Порт | Метод и путь | Описание |
+| --- | --- | --- |
+| `9988` | `GET /ping` | Проверка доступности, версии, PID и аптайма демона |
+| `9988` | `GET /scan` | Сканирование памяти, разделов, кэшей, остатков, приложений, служб и автозапуска *(кэш 5 с, только `127.0.0.1`)* |
+| `9988` | `POST /clean` | Выполнение выбранной очистки (`targets`, `orphans`, `removeApps`, `closeApps`, `services`, `dropCaches`, только `127.0.0.1`) |
+| `9988` | `POST /autostart` | Сохранение и применение списка отключённых служб и `init.d`-скриптов (`{ "disabled": [...] }`, только `127.0.0.1`) |
+| `9988` / `9989` | `GET /last-result` | Последний сохранённый результат очистки |
+| `9988` | `GET /report?msg=...` | Запись отладочных сообщений клиента в лог демона *(только `127.0.0.1`)* |
+| `9989` (`9988`) | `GET /`, `GET /logs` | Веб-просмотр логов и последнего отчёта в браузере; при `Accept` без `text/html` или `?format=json` отдаёт JSON, с `?raw=1` — чистый текст |
+| `9989` (`9988`) | `GET /logs.json`, `GET /logs.txt` | Прямой вывод логов и `last-result` в формате JSON или `text/plain` (`?lines=100\|200\|500\|all`) |
 
 ---
 
@@ -198,4 +203,33 @@ luna-send -i luna://com.webos.appInstallService/dev/install \
 
 ```sh
 luna-send -n 1 luna://com.webos.applicationManager/launch '{"id":"com.sancho.cleaner"}'
+```
+
+### 4. Просмотр логов с телефона и по SSH
+
+В браузере телефона или ПК (в одной Wi-Fi сети с ТВ) откройте read-only страницу логов и последнего отчёта:
+
+```text
+http://<IP_ТВ>:9989/
+http://<IP_ТВ>:9989/logs
+```
+
+Доступны также параметры `?lines=200` (`100` / `200` / `500` / `all`), `?format=json` и `?raw=1`. Операции очистки и изменения автозапуска (`POST /clean`, `POST /autostart`) на порту `9989` заблокированы и доступны только локально на ТВ (`127.0.0.1:9988`).
+
+<p align="center">
+  <img src="phone_logs.png" width="360" alt="Просмотр логов и последнего отчёта в браузере телефона (порт 9989)" />
+</p>
+
+Для расширенной отладки можно также подключиться по SSH (`ssh root@<IP_ТВ>`, например через Termius на смартфоне):
+
+```sh
+tail -n 100 /tmp/cleaner-daemon.log
+tail -f /tmp/cleaner-daemon.log
+```
+
+Проверка доступности демона и последнего сохранённого результата прямо на ТВ:
+
+```sh
+curl -s http://127.0.0.1:9988/ping
+cat /var/lib/webosbrew/cleaner/last-result.json
 ```
