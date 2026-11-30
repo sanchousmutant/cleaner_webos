@@ -5,14 +5,14 @@
     Web-приложение и фоновый Node.js-демон для очистки памяти и кэшей, закрытия и удаления приложений, остановки фоновых служб и управления автозапуском на телевизорах <strong>LG webOS</strong> с root-доступом через <code>webosbrew</code>.
   </p>
   <p>
-    <img src="https://img.shields.io/badge/webOS-1.4%2B-3fb950?style=flat-square" alt="webOS 1.4+" />
-    <img src="https://img.shields.io/badge/app-v1.2.0-1f6feb?style=flat-square" alt="Версия приложения 1.2.0" />
-    <img src="https://img.shields.io/badge/daemon-v1.2.1-8957e5?style=flat-square" alt="Версия демона 1.2.1" />
-    <img src="https://img.shields.io/badge/Node.js-v0.10.15%2B-339933?style=flat-square" alt="Node.js v0.10.15+" />
-    <img src="https://img.shields.io/badge/root-webosbrew-d97706?style=flat-square" alt="Требуется root (webosbrew)" />
+    <img src="https://img.shields.io/badge/webOS-1.4%2B-747A7E?style=flat-square" alt="webOS 1.4+" />
+    <img src="https://img.shields.io/badge/app-v1.2.0-FD312E?style=flat-square" alt="Версия приложения 1.2.0" />
+    <img src="https://img.shields.io/badge/daemon-v1.2.1-A50034?style=flat-square" alt="Версия демона 1.2.1" />
+    <img src="https://img.shields.io/badge/Node.js-v0.10.15%2B-4A4946?style=flat-square" alt="Node.js v0.10.15+" />
+    <img src="https://img.shields.io/badge/root-webosbrew-262626?style=flat-square" alt="Требуется root (webosbrew)" />
   </p>
   <p>
-    <a href="#скриншот">Скриншот</a> ·
+    <a href="#скриншоты">Скриншоты</a> ·
     <a href="#возможности">Возможности</a> ·
     <a href="#интерфейс-и-управление">Управление</a> ·
     <a href="#структура-проекта">Структура проекта</a> ·
@@ -26,9 +26,11 @@
 
 ---
 
-## Скриншот
+## Скриншоты
 
-![Интерфейс приложения «Очистка ТВ» на LG 42LB671V-ZF (webOS 1.4.0, fw 05.05.70)](tv_screenshot.png)
+![Главный экран приложения «Очистка ТВ» в фирменной палитре LG / webOS](preview_autostart.png)
+
+![Раскрытый раздел «Кэш и мусор»](preview.png)
 
 ---
 
@@ -90,6 +92,7 @@
 
 ## Интерфейс и управление
 
+- **Фирменная палитра LG / webOS**: тёмная тема на базе официальных цветов LG (`Black #000000`, `Warm Gray 01–06 #262626`–`#F0ECE4`, `Active Red #FD312E`, `Heritage Red #A50034`) и фирменного серого **webOS** (`#747A7E`).
 - **Одноэкранный интерфейс** со сворачиваемыми секциями (аккордеон) и крупными шрифтами, рассчитанный на `1920×1080` с автоадаптацией `w1280` для экранов с шириной `< 1600px` (`1280×720`).
 - Вёрстка выполнена без `display: flex`, `gap` и беспрефиксного `transform` для полной совместимости со старым движком **QtWebKit** на webOS 1.4.
 - Поддерживается управление как с обычного пульта, так и курсором / кликом (**Magic Remote**).
@@ -125,7 +128,9 @@ cleaner_webos/
 │   └── com.sancho.cleaner_1.2.0_all.ipk   # Собранный IPK-пакет
 ├── install_app.sh                         # Шаблон команды установки IPK на ТВ
 ├── launch_app.sh                          # Запуск приложения через luna-send
-├── tv_screenshot.png                      # Скриншот интерфейса на ТВ (1280×720)
+├── preview_autostart.png                  # Превью главного экрана (палитра LG / webOS, 1280×720)
+├── preview.png                            # Превью раскрытого списка (палитра LG / webOS, 1280×720)
+├── tv_screenshot.png                      # Снимок экрана ТВ (1280×720)
 └── README.md
 ```
 
