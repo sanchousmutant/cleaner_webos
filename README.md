@@ -131,7 +131,6 @@ cleaner_webos/
 ├── launch_app.sh                          # Запуск приложения через luna-send
 ├── preview_autostart.png                  # Превью главного экрана (палитра LG / webOS, 1280×720)
 ├── preview.png                            # Превью раскрытого списка (палитра LG / webOS, 1280×720)
-├── tv_screenshot.png                      # Снимок экрана ТВ (1280×720)
 └── README.md
 ```
 
