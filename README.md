@@ -82,7 +82,8 @@
 </details>
 
 ### Управление автозапуском
-- **Стоковые фоновые службы** — настройка сохраняется в `/var/lib/webosbrew/cleaner/autostart.json`; при загрузке ТВ (если `uptime <= 180` с) демон автоматически останавливает отключённые службы через 15, 40, 80 и 125 секунд.
+- **Автозапуск самого демона** — запускается при старте ТВ через `/var/lib/webosbrew/init.d/70-cleanerdaemon` (`run-parts` в `/var/lib/webosbrew/startup.sh`). По замерам на **LG 42LB671V-ZF** (webOS 1.4.0): `startup.sh` запускается через **~2 мин 13 с** после старта ядра, демон выходит на порт `127.0.0.1:9988` за **~9 с** от старта `startup.sh` (**~2 мин 22 с** от включения ТВ), а при ручном перезапуске (`start.sh`) — за **~1.5 с**.
+- **Стоковые фоновые службы** — настройка сохраняется в `/var/lib/webosbrew/cleaner/autostart.json`; при загрузке ТВ (если при старте демона `uptime <= 180` с) демон автоматически останавливает отключённые службы через 15, 40, 80 и 125 секунд.
 - **Пользовательские скрипты и приложения** в `/var/lib/webosbrew/init.d/` (за исключением самого демона `70-cleanerdaemon`) — отключённые скрипты переносятся в `/var/lib/webosbrew/cleaner/disabled-init.d/` (а симлинки сохраняются в конфиге и восстанавливаются при повторном включении).
 
 > [!WARNING]
@@ -180,7 +181,7 @@ chmod +x /var/lib/webosbrew/cleaner/start.sh /var/lib/webosbrew/cleaner/stop.sh
 /var/lib/webosbrew/cleaner/start.sh
 ```
 
-Для автозапуска демона при старте ТВ создайте симлинк в `/var/lib/webosbrew/init.d/`:
+Для автозапуска демона при старте ТВ создайте симлинк в `/var/lib/webosbrew/init.d/` (имя должно быть без расширения `.sh`, чтобы его подхватил `run-parts`):
 
 ```sh
 ln -sf /var/lib/webosbrew/cleaner/start.sh /var/lib/webosbrew/init.d/70-cleanerdaemon
