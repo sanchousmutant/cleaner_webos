@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Очистка ТВ</title>
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0d1117;
+        color: #e6edf3;
+        font-family: "LG Smart UI", "Helvetica Neue", Arial, sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    * {
+        box-sizing: border-box;
+    }
+
+    /* ─── Root container (webOS 1.4 QtWebKit-safe absolute layout) ─── */
+    #app {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+    }
+
+    /* ─── Topbar ─── */
+    #topbar {
+        position: absolute;
+        top: 16px;
+        left: 56px;
+        right: 56px;
+        height: 84px;
+        overflow: hidden;
+    }
+    #topbar .logo {
+        float: left;
+        font-size: 68px;
+        font-weight: 800;
+        color: #3fb950;
+        letter-spacing: -1px;
+        line-height: 84px;
+    }
+    #topbar .sys {
+        float: right;
+        font-size: 34px;
+        color: #7d8590;
+        line-height: 84px;
+        max-width: 58%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: right;
+    }
+
+    /* ─── Stats strip (horizontal 3-column float) ─── */
+    #stats {
+        position: absolute;
+        top: 108px;
+        left: 56px;
+        right: 56px;
+        height: 156px;
+    }
+    #stats:after {
+        content: "";
+        display: block;
+        clear: both;
+    }
+    .stat-col {
+        float: left;
+        width: 33.3%;
+    }
+    .stat-col.c0 { padding-right: 14px; }
+    .stat-col.c1 { padding-left: 7px; padding-right: 7px; }
+    .stat-col.c2 { padding-left: 14px; }
+    .stat {
+        position: relative;
+        background: #161b22;
+        border-radius: 18px;
+        height: 156px;
+        padding: 18px 22px;
+    }
+    .stat-ring {
+        position: absolute;
+        left: 22px;
+        top: 18px;
+        width: 120px;
+        height: 120px;
+    }
+    .stat-ring svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+    .stat-ring .ring-bg {
+        fill: none;
+        stroke: #21262d;
+        stroke-width: 10;
+    }
+    .stat-ring .ring-fg {
+        fill: none;
+        stroke: #3fb950;
+        stroke-width: 10;
+        stroke-linecap: round;
+    }
+    .stat-ring .ring-fg.warn { stroke: #d29922; }
+    .stat-ring .ring-fg.danger { stroke: #f85149; }
+    .stat-pct {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        line-height: 120px;
+        text-align: center;
+        font-size: 34px;
+        font-weight: 700;
+        color: #e6edf3;
+    }
+    .stat-info {
+        padding-left: 142px;
+        padding-top: 14px;
+    }
+    .stat-label {
+        font-size: 32px;
+        color: #7d8590;
+        line-height: 1.2;
+    }
+    .stat-val {
+        font-size: 36px;
+        font-weight: 700;
+        margin-top: 6px;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ─── Scrollable body ─── */
+    #body {
+        position: absolute;
+        top: 278px;
+        left: 56px;
+        right: 56px;
+        bottom: 174px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    #body.full {
+        top: 112px;
+        bottom: 24px;
+    }
+    #body::-webkit-scrollbar {
+        width: 8px;
+        height: 0;
+    }
+    #body::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    #body::-webkit-scrollbar-thumb {
+        background: #30363d;
+        border-radius: 4px;
+    }
+
+    /* ─── Section (collapsible group) ─── */
+    .sec {
+        margin-top: 16px;
+    }
+    .sec:first-child {
+        margin-top: 0;
+    }
+    .sec-head {
+        position: relative;
+        padding: 18px 440px 18px 66px;
+        font-size: 38px;
+        font-weight: 700;
+        color: #8b949e;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        line-height: 1.25;
+        cursor: pointer;
+        border-radius: 14px;
+    }
+    .sec-head.focused {
+        background: #1c2129;
+        outline: 4px solid #3fb950;
+        outline-offset: -4px;
+        color: #e6edf3;
+    }
+    .sec-head .arrow {
+        position: absolute;
+        left: 22px;
+        top: 50%;
+        margin-top: -22px;
+        font-size: 36px;
+        line-height: 44px;
+    }
+    .sec-head .cnt {
+        position: absolute;
+        right: 22px;
+        top: 50%;
+        margin-top: -20px;
+        font-size: 32px;
+        line-height: 40px;
+        font-weight: 600;
+        text-transform: none;
+        letter-spacing: 0;
+        color: #58a6ff;
+    }
+    .sec-body.collapsed {
+        display: none;
+    }
+
+    /* ─── Row (toggle item) ─── */
+    .row {
+        position: relative;
+        padding: 18px 240px 18px 104px;
+        min-height: 120px;
+        border-radius: 14px;
+        cursor: pointer;
+    }
+    .row.focused {
+        background: #1c2129;
+        outline: 4px solid #3fb950;
+        outline-offset: -4px;
+    }
+    .row .ck {
+        position: absolute;
+        left: 24px;
+        top: 50%;
+        margin-top: -26px;
+        width: 52px;
+        height: 52px;
+        border: 4px solid #30363d;
+        border-radius: 10px;
+        line-height: 44px;
+        text-align: center;
+        font-size: 34px;
+        font-weight: 700;
+        color: #0d1117;
+        background: transparent;
+    }
+    .row .ck.on {
+        background: #3fb950;
+        border-color: #3fb950;
+    }
+    .row .t {
+        font-size: 46px;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .row .d {
+        font-size: 34px;
+        color: #7d8590;
+        margin-top: 4px;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .row .sz {
+        position: absolute;
+        right: 22px;
+        top: 50%;
+        margin-top: -24px;
+        line-height: 48px;
+        font-size: 40px;
+        font-weight: 600;
+        color: #8b949e;
+        text-align: right;
+    }
+    .badge {
+        display: inline-block;
+        font-size: 28px;
+        padding: 3px 14px;
+        border-radius: 12px;
+        margin-left: 14px;
+        vertical-align: middle;
+        font-weight: 600;
+    }
+    .badge.safe    { background: #0f2d1c; color: #56d364; }
+    .badge.warning { background: #2a2012; color: #d29922; }
+    .badge.danger  { background: #3d1a1a; color: #f85149; }
+
+    .empty-note {
+        padding: 18px 24px;
+        font-size: 34px;
+        color: #7d8590;
+    }
+    .sec-action {
+        margin: 12px 0 8px;
+        padding: 20px 24px;
+        background: #238636;
+        color: #fff;
+        font-size: 38px;
+        font-weight: 700;
+        text-align: center;
+        border-radius: 14px;
+        cursor: pointer;
+    }
+    .sec-action.disabled {
+        background: #21262d;
+        color: #7d8590;
+    }
+    .sec-action.focused {
+        outline: 4px solid #58a6ff;
+        outline-offset: -4px;
+    }
+
+    /* ─── Bottom bar ─── */
+    #bottom {
+        position: absolute;
+        left: 56px;
+        right: 56px;
+        bottom: 16px;
+        height: 148px;
+    }
+    #clean-btn {
+        width: 100%;
+        padding: 22px 24px;
+        background: #238636;
+        color: #fff;
+        font-size: 50px;
+        font-weight: 700;
+        line-height: 1.2;
+        text-align: center;
+        border-radius: 16px;
+        cursor: pointer;
+    }
+    #clean-btn.focused {
+        outline: 5px solid #58a6ff;
+        outline-offset: -5px;
+    }
+    #clean-btn.disabled {
+        background: #21262d;
+        color: #484f58;
+    }
+    #hints {
+        text-align: center;
+        font-size: 28px;
+        color: #6e7681;
+        margin-top: 10px;
+    }
+
+    /* ─── Overlay + Dialog (table-cell centering for QtWebKit) ─── */
+    #overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.82);
+        z-index: 10;
+    }
+    #overlay.hidden {
+        display: none;
+    }
+    .dlg-table {
+        display: table;
+        width: 100%;
+        height: 100%;
+    }
+    .dlg-cell {
+        display: table-cell;
+        vertical-align: middle;
+        text-align: center;
+    }
+    .dlg {
+        display: inline-block;
+        text-align: left;
+        background: #161b22;
+        border: 2px solid #30363d;
+        border-radius: 24px;
+        padding: 48px 56px;
+        width: 1120px;
+        max-width: 90%;
+    }
+    .dlg-t {
+        font-size: 52px;
+        font-weight: 700;
+        margin-bottom: 22px;
+    }
+    .dlg-b {
+        font-size: 36px;
+        color: #c9d1d9;
+        line-height: 1.4;
+    }
+    .dlg-acts {
+        margin-top: 38px;
+        overflow: hidden;
+    }
+    .dlg-btn {
+        float: left;
+        width: 48.5%;
+        padding: 26px 20px;
+        text-align: center;
+        font-size: 40px;
+        font-weight: 700;
+        border-radius: 16px;
+        background: #21262d;
+        color: #c9d1d9;
+        cursor: pointer;
+    }
+    .dlg-btn + .dlg-btn {
+        margin-left: 3%;
+    }
+    .dlg-btn.single {
+        float: none;
+        width: 100%;
+    }
+    .dlg-btn.go {
+        background: #238636;
+        color: #fff;
+    }
+    .dlg-btn.focused {
+        outline: 5px solid #58a6ff;
+        outline-offset: -5px;
+    }
+
+    /* ─── Spinner & Center messages ─── */
+    .spinner {
+        width: 120px;
+        height: 120px;
+        border: 12px solid #21262d;
+        border-top-color: #3fb950;
+        border-radius: 50%;
+        margin: 0 auto 36px;
+        -webkit-animation: sp 0.8s linear infinite;
+        animation: sp 0.8s linear infinite;
+    }
+    @-webkit-keyframes sp {
+        from { -webkit-transform: rotate(0deg); }
+        to { -webkit-transform: rotate(360deg); }
+    }
+    @keyframes sp {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    .center-msg {
+        text-align: center;
+        padding: 120px 0 40px;
+    }
+    .center-msg.compact {
+        padding: 40px 0 30px;
+    }
+    .center-msg .big {
+        font-size: 52px;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+    .center-msg .sub {
+        font-size: 36px;
+        color: #7d8590;
+        line-height: 1.4;
+    }
+    .center-msg .sub.err {
+        color: #f85149;
+        margin-bottom: 12px;
+    }
+
+    /* ─── Summary screen ─── */
+    .sum-big {
+        font-size: 84px;
+        font-weight: 800;
+        color: #3fb950;
+        text-align: center;
+        margin: 24px 0 28px;
+    }
+    .sum-grid {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    .sum-cell {
+        display: inline-block;
+        vertical-align: top;
+        background: #161b22;
+        border-radius: 18px;
+        padding: 24px 36px;
+        margin: 10px;
+        text-align: center;
+        min-width: 280px;
+    }
+    .sum-cell .v {
+        font-size: 46px;
+        font-weight: 700;
+    }
+    .sum-cell .l {
+        font-size: 30px;
+        color: #7d8590;
+        margin-top: 8px;
+    }
+    .sum-err {
+        text-align: center;
+        font-size: 32px;
+        color: #f85149;
+        margin: 16px 0;
+    }
+    .sum-btn {
+        display: block;
+        width: 68%;
+        margin: 18px auto;
+        padding: 28px;
+        text-align: center;
+        font-size: 44px;
+        font-weight: 700;
+        border-radius: 16px;
+        background: #238636;
+        color: #fff;
+        cursor: pointer;
+    }
+    .sum-btn.secondary {
+        background: #21262d;
+        color: #c9d1d9;
+    }
+    .sum-btn.focused {
+        outline: 5px solid #58a6ff;
+        outline-offset: -5px;
+    }
+
+    /* ─── 1280x720 fallback if WebAppMgr runs in 720p ─── */
+    body.w1280 #topbar { top: 10px; left: 32px; right: 32px; height: 64px; }
+    body.w1280 #topbar .logo { font-size: 50px; line-height: 64px; }
+    body.w1280 #topbar .sys { font-size: 25px; line-height: 64px; }
+    body.w1280 #stats { top: 78px; left: 32px; right: 32px; height: 118px; }
+    body.w1280 .stat { height: 118px; padding: 14px 16px; border-radius: 14px; }
+    body.w1280 .stat-ring { left: 16px; top: 14px; width: 90px; height: 90px; }
+    body.w1280 .stat-pct { line-height: 90px; font-size: 26px; }
+    body.w1280 .stat-info { padding-left: 106px; padding-top: 8px; }
+    body.w1280 .stat-label { font-size: 24px; }
+    body.w1280 .stat-val { font-size: 27px; margin-top: 4px; }
+    body.w1280 #body { top: 204px; left: 32px; right: 32px; bottom: 132px; }
+    body.w1280 #body.full { top: 82px; bottom: 16px; }
+    body.w1280 .sec-head { font-size: 30px; padding: 12px 340px 12px 50px; }
+    body.w1280 .sec-head .arrow { left: 16px; font-size: 28px; margin-top: -16px; line-height: 32px; }
+    body.w1280 .sec-head .cnt { font-size: 24px; margin-top: -15px; line-height: 30px; }
+    body.w1280 .row { padding: 12px 190px 12px 84px; min-height: 92px; }
+    body.w1280 .row .ck { left: 18px; width: 42px; height: 42px; margin-top: -21px; line-height: 34px; font-size: 28px; }
+    body.w1280 .row .t { font-size: 36px; }
+    body.w1280 .row .d { font-size: 26px; }
+    body.w1280 .row .sz { font-size: 32px; }
+    body.w1280 .badge { font-size: 22px; }
+    body.w1280 .sec-action { font-size: 30px; padding: 14px 18px; }
+    body.w1280 #bottom { left: 32px; right: 32px; bottom: 10px; height: 114px; }
+    body.w1280 #clean-btn { padding: 16px; font-size: 38px; }
+    body.w1280 #hints { font-size: 22px; margin-top: 6px; }
+    body.w1280 .dlg { width: 880px; padding: 34px 40px; }
+    body.w1280 .dlg-t { font-size: 40px; }
+    body.w1280 .dlg-b { font-size: 28px; }
+    body.w1280 .dlg-btn { font-size: 32px; padding: 20px 14px; }
+    body.w1280 .center-msg { padding: 48px 0 24px; }
+    body.w1280 .center-msg .big { font-size: 40px; }
+    body.w1280 .center-msg .sub { font-size: 28px; }
+    body.w1280 .spinner { width: 88px; height: 88px; border-width: 9px; margin-bottom: 24px; }
+    body.w1280 .sum-big { font-size: 64px; margin: 14px 0 20px; }
+    body.w1280 .sum-cell { min-width: 200px; padding: 16px 24px; }
+    body.w1280 .sum-cell .v { font-size: 36px; }
+    body.w1280 .sum-cell .l { font-size: 24px; }
+    body.w1280 .sum-btn { font-size: 34px; padding: 20px; }
+</style>
+</head>
+<body>
+<div id="app">
+    <div id="topbar">
+        <span class="logo">Очистка ТВ</span>
+        <span class="sys" id="sysinfo">Загрузка...</span>
+    </div>
+    <div id="stats"></div>
+    <div id="body"></div>
+    <div id="bottom">
+        <div id="clean-btn" data-focusable="1" data-action="clean">Очистить</div>
+        <div id="hints">↑↓ выбор · Enter действие · Back выход</div>
+    </div>
+</div>
+<div id="overlay" class="hidden"></div>
+<script>
+(function () {
+    var DAEMON = 'http://127.0.0.1:9988';
+    var DEBUG = true;
+
+    function applyScaleClass() {
+        if (window.innerWidth > 0 && window.innerWidth < 1600) {
+            document.body.className = 'w1280';
+        } else {
+            document.body.className = '';
+        }
+    }
+    applyScaleClass();
+    window.addEventListener('resize', applyScaleClass);
+
+    var state = {
+        screen: 'main',
+        scan: null,
+        result: null,
+        error: null,
+        busy: false,
+        focus: 0,
+        overlayMode: null,
+        selections: {},
+        pendingClean: null,
+        confirmAction: null,
+        autoEnabled: {},
+        autoOriginal: {},
+        collapsed: { autostart: true }
+    };
+    var focusables = [];
+
+    /* ── Helpers ── */
+    function el(tag, cls, text) {
+        var d = document.createElement(tag);
+        if (cls) d.className = cls;
+        if (text !== undefined && text !== null) d.textContent = String(text);
+        return d;
+    }
+
+    function report(msg) {
+        if (!DEBUG) return;
+        try {
+            var x = new XMLHttpRequest();
+            x.open('GET', DAEMON + '/report?msg=' + encodeURIComponent(String(msg).slice(0, 1800)), true);
+            x.send();
+        } catch (e) {}
+    }
+
+    function xhr(method, path, body, cb) {
+        var x = new XMLHttpRequest();
+        x.open(method, DAEMON + path, true);
+        x.setRequestHeader('Content-Type', 'application/json');
+        try { x.timeout = 120000; } catch (e) {}
+        x.onreadystatechange = function () {
+            if (x.readyState !== 4) return;
+            var data = null;
+            try { data = JSON.parse(x.responseText); } catch (e) {}
+            cb(x.status, data, x.responseText);
+        };
+        x.send(body ? JSON.stringify(body) : null);
+    }
+
+    function formatKB(kb) {
+        kb = Number(kb) || 0;
+        if (kb >= 1024 * 1024) return (kb / (1024 * 1024)).toFixed(1).replace('.', ',') + ' ГБ';
+        if (kb >= 1024) return Math.round(kb / 1024) + ' МБ';
+        return Math.round(kb) + ' КБ';
+    }
+
+    function systemLine(d) {
+        var p = [];
+        if (d.system && d.system.model) p.push(d.system.model);
+        if (d.system && d.system.webos) p.push('webOS ' + d.system.webos);
+        if (d.system && d.system.firmware) p.push('fw ' + d.system.firmware);
+        return p.join(' · ') || 'LG webOS TV';
+    }
+
+    function findStorage(list, id) {
+        for (var i = 0; i < (list || []).length; i++) {
+            if (list[i].id === id) return list[i];
+        }
+        return null;
+    }
+
+    function selectedCount(prefix) {
+        var n = 0;
+        for (var k in state.selections) {
+            if (state.selections[k] && k.indexOf(prefix) === 0) n++;
+        }
+        return n;
+    }
+
+    function selectedSize(prefix, list) {
+        var t = 0;
+        (list || []).forEach(function (x) {
+            if (state.selections[prefix + x.id]) t += x.sizeKB || 0;
+        });
+        return t;
+    }
+
+    function selectedRam(prefix, list) {
+        var t = 0;
+        (list || []).forEach(function (x) {
+            if (state.selections[prefix + x.id]) t += x.rssKB || 0;
+        });
+        return t;
+    }
+
+    function initSelections(data) {
+        var sel = {};
+        (data.targets || []).forEach(function (t) { if (t.enabled) sel['target:' + t.id] = true; });
+        (data.orphans || []).forEach(function (o) { if (o.enabled) sel['orphan:' + o.id] = true; });
+        state.selections = sel;
+        var aEn = {};
+        var aOrig = {};
+        (data.autostart || []).forEach(function (a) {
+            aEn[a.id] = !!a.enabled;
+            aOrig[a.id] = !!a.enabled;
+        });
+        state.autoEnabled = aEn;
+        state.autoOriginal = aOrig;
+    }
+
+    function autostartStats() {
+        var list = (state.scan && state.scan.autostart) || [];
+        var total = list.length;
+        var disabled = 0;
+        var dirty = 0;
+        list.forEach(function (a) {
+            if (!state.autoEnabled[a.id]) disabled++;
+            if (!!state.autoEnabled[a.id] !== !!state.autoOriginal[a.id]) dirty++;
+        });
+        return { total: total, disabled: disabled, dirty: dirty };
+    }
+
+    function buildCleanRequest() {
+        var req = { targets: [], orphans: [], removeApps: [], closeApps: [], services: [], dropCaches: false };
+        for (var key in state.selections) {
+            if (!state.selections[key]) continue;
+            if (key.indexOf('target:') === 0) req.targets.push(key.substring(7));
+            else if (key.indexOf('orphan:') === 0) req.orphans.push(key.substring(7));
+            else if (key.indexOf('app:') === 0) req.removeApps.push(key.substring(4));
+            else if (key.indexOf('run:') === 0) req.closeApps.push(key.substring(4));
+            else if (key.indexOf('svc:') === 0) req.services.push(key.substring(4));
+            else if (key === 'action:drop_caches') req.dropCaches = true;
+        }
+        return req;
+    }
+
+    /* ── Focus engine ── */
+    function isVisibleNode(node) {
+        return node && (node.offsetWidth > 0 || node.offsetHeight > 0);
+    }
+
+    function collectFocusables() {
+        if (state.overlayMode === 'busy') return [];
+        var root = state.overlayMode === 'dialog' ? document.getElementById('overlay') : document.getElementById('app');
+        if (!root) return [];
+        var nodes = root.querySelectorAll('[data-focusable="1"]');
+        var arr = [];
+        for (var i = 0; i < nodes.length; i++) {
+            if (isVisibleNode(nodes[i])) arr.push(nodes[i]);
+        }
+        return arr;
+    }
+
+    function applyFocus() {
+        for (var i = 0; i < focusables.length; i++) {
+            focusables[i].className = focusables[i].className.replace(/\s*focused/g, '');
+        }
+        var f = focusables[state.focus];
+        if (!f) return;
+        f.className += ' focused';
+        if (state.overlayMode !== 'dialog') {
+            var body = document.getElementById('body');
+            if (body && body.contains(f)) {
+                var bRect = body.getBoundingClientRect();
+                var fRect = f.getBoundingClientRect();
+                if (fRect.top < bRect.top) {
+                    body.scrollTop = Math.max(0, body.scrollTop + (fRect.top - bRect.top) - 12);
+                } else if (fRect.bottom > bRect.bottom) {
+                    body.scrollTop += (fRect.bottom - bRect.bottom) + 12;
+                }
+            }
+        }
+    }
+
+    function moveFocus(delta) {
+        if (!focusables.length) return;
+        state.focus = (state.focus + delta + focusables.length) % focusables.length;
+        applyFocus();
+    }
+
+    function setFocusTo(node) {
+        for (var i = 0; i < focusables.length; i++) {
+            if (focusables[i] === node) { state.focus = i; applyFocus(); return; }
+        }
+    }
+
+    /* ── SVG ring (pure SVG rotate for QtWebKit 537 compatibility) ── */
+    function ringHTML(pct, cls) {
+        var r = 49;
+        var c = 2 * Math.PI * r;
+        var p = Math.max(0, Math.min(100, Number(pct) || 0));
+        var offset = c * (1 - p / 100);
+        var fg = p > 0
+            ? '<circle class="ring-fg ' + cls + '" cx="60" cy="60" r="' + r + '" ' +
+              'transform="rotate(-90 60 60)" ' +
+              'stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"/>'
+            : '';
+        return '<svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="' + r + '"/>' +
+               fg + '</svg><span class="stat-pct">' + p + '%</span>';
+    }
+
+    function makeStatCard(colClass, pct, cls, label, val) {
+        var col = el('div', 'stat-col ' + colClass);
+        var card = el('div', 'stat');
+        var ring = el('div', 'stat-ring');
+        ring.innerHTML = ringHTML(pct, cls);
+        card.appendChild(ring);
+        var info = el('div', 'stat-info');
+        info.appendChild(el('div', 'stat-label', label));
+        info.appendChild(el('div', 'stat-val', val));
+        card.appendChild(info);
+        col.appendChild(card);
+        return col;
+    }
+
+    /* ── Section header counts ── */
+    function updateSectionCounts() {
+        var d = state.scan;
+        if (!d) return;
+
+        var cacheCnt = document.querySelector('[data-sec-cnt="cache"]');
+        if (cacheCnt) {
+            var totalT = 0;
+            var selT = 0;
+            var selSizeT = 0;
+            (d.targets || []).forEach(function (t) {
+                if (t.sizeKB > 0 || t.kind === 'dangling') {
+                    totalT++;
+                    if (state.selections['target:' + t.id]) { selT++; selSizeT += t.sizeKB || 0; }
+                }
+            });
+            (d.orphans || []).forEach(function (o) {
+                totalT++;
+                if (state.selections['orphan:' + o.id]) { selT++; selSizeT += o.sizeKB || 0; }
+            });
+            cacheCnt.textContent = selT > 0 ? ('выбрано ' + selT + ' из ' + totalT + (selSizeT > 0 ? ' · ' + formatKB(selSizeT) : '')) : (totalT + ' элем.');
+        }
+
+        var ramCnt = document.querySelector('[data-sec-cnt="ramcache"]');
+        if (ramCnt) {
+            var cacheKB = (d.memory.cachedKB || 0) + (d.memory.buffersKB || 0);
+            ramCnt.textContent = state.selections['action:drop_caches'] ? ('выбрано · ' + formatKB(cacheKB)) : formatKB(cacheKB);
+        }
+
+        var appCnt = document.querySelector('[data-sec-cnt="apps"]');
+        if (appCnt) {
+            var aSel = selectedCount('app:');
+            var aSz = selectedSize('app:', d.apps);
+            appCnt.textContent = aSel > 0 ? ('выбрано ' + aSel + ' из ' + d.apps.length + (aSz > 0 ? ' · ' + formatKB(aSz) : '')) : (d.apps.length + ' шт.');
+        }
+
+        var runCnt = document.querySelector('[data-sec-cnt="running"]');
+        if (runCnt) {
+            var rSel = selectedCount('run:');
+            var rRam = selectedRam('run:', d.running);
+            runCnt.textContent = rSel > 0 ? ('выбрано ' + rSel + ' из ' + d.running.length + (rRam > 0 ? ' · ≈ ' + formatKB(rRam) : '')) : (d.running.length + ' шт.');
+        }
+
+        var svcCnt = document.querySelector('[data-sec-cnt="services"]');
+        if (svcCnt) {
+            var sSel = selectedCount('svc:');
+            var sRam = selectedRam('svc:', d.services);
+            svcCnt.textContent = sSel > 0 ? ('выбрано ' + sSel + ' из ' + d.services.length + (sRam > 0 ? ' · ≈ ' + formatKB(sRam) : '')) : (d.services.length + ' шт.');
+        }
+
+        var autoCnt = document.querySelector('[data-sec-cnt="autostart"]');
+        if (autoCnt) {
+            var st = autostartStats();
+            if (st.dirty > 0) autoCnt.textContent = 'изменений: ' + st.dirty;
+            else if (st.disabled > 0) autoCnt.textContent = 'откл. ' + st.disabled + ' из ' + st.total;
+            else autoCnt.textContent = st.total + ' шт.';
+        }
+    }
+
+    function updateSaveAutostartBtn() {
+        var btn = document.getElementById('save-auto-btn');
+        if (!btn) return;
+        var st = autostartStats();
+        if (st.dirty > 0) {
+            btn.textContent = 'Сохранить автозапуск (изменений: ' + st.dirty + ')';
+            btn.className = 'sec-action';
+        } else {
+            btn.textContent = 'Изменений в автозапуске нет';
+            btn.className = 'sec-action disabled';
+        }
+        applyFocus();
+    }
+
+    function toggleAutostart(id) {
+        state.autoEnabled[id] = !state.autoEnabled[id];
+        var on = !!state.autoEnabled[id];
+        var rows = document.querySelectorAll('[data-auto-toggle]');
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].getAttribute('data-auto-toggle') === id) {
+                var c = rows[i].querySelector('.ck');
+                if (c) {
+                    c.className = 'ck' + (on ? ' on' : '');
+                    c.textContent = on ? '✓' : '';
+                }
+                var b = rows[i].querySelector('.badge');
+                if (b) {
+                    var risk = rows[i].getAttribute('data-auto-risk') || 'warning';
+                    b.className = 'badge ' + (on ? 'safe' : (risk === 'danger' ? 'danger' : 'warning'));
+                    b.textContent = on ? 'Вкл' : 'Откл';
+                }
+            }
+        }
+        updateSectionCounts();
+        updateSaveAutostartBtn();
+    }
+
+    function addAutostartRow(parent, a) {
+        var row = el('div', 'row');
+        row.setAttribute('data-focusable', '1');
+        row.setAttribute('data-auto-toggle', a.id);
+        row.setAttribute('data-auto-risk', a.risk || 'warning');
+        var on = !!state.autoEnabled[a.id];
+        row.appendChild(el('div', 'ck' + (on ? ' on' : ''), on ? '✓' : ''));
+        var t = el('div', 't', a.title);
+        var bCls = on ? 'safe' : (a.risk === 'danger' ? 'danger' : 'warning');
+        t.appendChild(el('span', 'badge ' + bCls, on ? 'Вкл' : 'Откл'));
+        row.appendChild(t);
+        var stateTxt = a.running ? 'сейчас работает' : 'остановлено';
+        var kindTxt = a.kind === 'initd' ? 'init.d' : 'сток';
+        var desc = kindTxt + ' · ' + stateTxt + (a.desc ? ' · ' + a.desc : '');
+        row.appendChild(el('div', 'd', desc));
+        var szTxt = (a.running && a.rssKB > 0) ? formatKB(a.rssKB) : (a.running ? 'акт.' : '—');
+        row.appendChild(el('div', 'sz', szTxt));
+        row.onclick = function () { setFocusTo(row); toggleAutostart(a.id); };
+        parent.appendChild(row);
+    }
+
+    /* ── Toggle ── */
+    function toggle(key) {
+        state.selections[key] = !state.selections[key];
+        var rows = document.querySelectorAll('[data-toggle]');
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].getAttribute('data-toggle') === key) {
+                var c = rows[i].querySelector('.ck');
+                if (c) {
+                    c.className = 'ck' + (state.selections[key] ? ' on' : '');
+                    c.textContent = state.selections[key] ? '✓' : '';
+                }
+            }
+        }
+        updateSectionCounts();
+        updateCleanBtn();
+    }
+
+    /* ── Toggle section collapse ── */
+    function toggleSection(id) {
+        var cur = focusables[state.focus];
+        state.collapsed[id] = !state.collapsed[id];
+        var body = document.querySelector('[data-sec-body="' + id + '"]');
+        var arrow = document.querySelector('[data-sec-arrow="' + id + '"]');
+        if (body) body.className = state.collapsed[id] ? 'sec-body collapsed' : 'sec-body';
+        if (arrow) arrow.textContent = state.collapsed[id] ? '▸' : '▾';
+        focusables = collectFocusables();
+        var idx = focusables.indexOf(cur);
+        state.focus = idx >= 0 ? idx : Math.min(state.focus, Math.max(0, focusables.length - 1));
+        applyFocus();
+    }
+
+    /* ── Build rows ── */
+    function addRow(parent, key, title, desc, sizeKB, risk, badgeText) {
+        var row = el('div', 'row');
+        row.setAttribute('data-focusable', '1');
+        row.setAttribute('data-toggle', key);
+        var on = !!state.selections[key];
+        var ck = el('div', 'ck' + (on ? ' on' : ''), on ? '✓' : '');
+        row.appendChild(ck);
+        var t = el('div', 't', title);
+        if (badgeText) t.appendChild(el('span', 'badge ' + (risk || 'safe'), badgeText));
+        row.appendChild(t);
+        if (desc) row.appendChild(el('div', 'd', desc));
+        row.appendChild(el('div', 'sz', sizeKB > 0 ? formatKB(sizeKB) : '—'));
+        row.onclick = function () { setFocusTo(row); toggle(key); };
+        parent.appendChild(row);
+    }
+
+    function addSection(parent, id, label, items) {
+        var sec = el('div', 'sec');
+        var head = el('div', 'sec-head');
+        head.setAttribute('data-focusable', '1');
+        head.setAttribute('data-action', 'toggle-sec:' + id);
+        var isCollapsed = !!state.collapsed[id];
+        var arrow = el('span', 'arrow', isCollapsed ? '▸' : '▾');
+        arrow.setAttribute('data-sec-arrow', id);
+        head.appendChild(arrow);
+        head.appendChild(document.createTextNode(label));
+        var cnt = el('span', 'cnt', '');
+        cnt.setAttribute('data-sec-cnt', id);
+        head.appendChild(cnt);
+        head.onclick = function () { setFocusTo(head); toggleSection(id); };
+        sec.appendChild(head);
+        var body = el('div', isCollapsed ? 'sec-body collapsed' : 'sec-body');
+        body.setAttribute('data-sec-body', id);
+        if (items) items(body);
+        sec.appendChild(body);
+        parent.appendChild(sec);
+    }
+
+    /* ── Update clean button ── */
+    function updateCleanBtn() {
+        var btn = document.getElementById('clean-btn');
+        if (!btn || !state.scan) return;
+        var d = state.scan;
+        var flash = 0, ram = 0, count = 0;
+        (d.targets || []).forEach(function (t) { if (state.selections['target:' + t.id]) { flash += t.sizeKB || 0; count++; } });
+        (d.orphans || []).forEach(function (o) { if (state.selections['orphan:' + o.id]) { flash += o.sizeKB || 0; count++; } });
+        (d.apps || []).forEach(function (a) { if (state.selections['app:' + a.id]) { flash += a.sizeKB || 0; count++; } });
+        (d.running || []).forEach(function (r) { if (state.selections['run:' + r.id]) { ram += r.rssKB || 0; count++; } });
+        (d.services || []).forEach(function (s) { if (state.selections['svc:' + s.id]) { ram += s.rssKB || 0; count++; } });
+        if (state.selections['action:drop_caches']) { ram += (d.memory.cachedKB || 0) + (d.memory.buffersKB || 0); count++; }
+        var text;
+        if (!count) text = 'Ничего не выбрано';
+        else {
+            text = 'Очистить';
+            if (flash > 0) text += ' · ' + formatKB(flash);
+            if (ram > 0) text += ' · ОЗУ ≈ ' + formatKB(ram);
+            if (flash <= 0 && ram <= 0) text += ' (' + count + ')';
+        }
+        btn.textContent = text;
+        btn.className = count ? '' : 'disabled';
+        btn.setAttribute('data-focusable', '1');
+        btn.setAttribute('data-action', 'clean');
+        applyFocus();
+    }
+
+    /* ── Render: main ── */
+    function renderMain() {
+        var d = state.scan;
+        if (!d) { renderLoading(); return; }
+
+        document.getElementById('sysinfo').textContent = systemLine(d);
+        var stats = document.getElementById('stats');
+        stats.style.display = '';
+        stats.innerHTML = '';
+
+        var m = d.memory;
+        var mCls = m.usedPct >= 85 ? 'danger' : (m.usedPct >= 65 ? 'warn' : '');
+        stats.appendChild(makeStatCard('c0', m.usedPct, mCls, 'ОЗУ', formatKB(m.availableKB) + ' своб.'));
+
+        var varFs = findStorage(d.storage, 'var');
+        var mediaFs = findStorage(d.storage, 'media');
+        var sPct = varFs ? varFs.usedPct : 0;
+        var sCls = sPct >= 85 ? 'danger' : (sPct >= 65 ? 'warn' : '');
+        var sVal = '';
+        if (varFs && mediaFs) sVal = formatKB(varFs.freeKB) + ' + ' + formatKB(mediaFs.freeKB);
+        else if (varFs) sVal = formatKB(varFs.freeKB) + ' своб.';
+        else if (mediaFs) sVal = formatKB(mediaFs.freeKB) + ' своб.';
+        else sVal = '—';
+        stats.appendChild(makeStatCard('c1', sPct, sCls, 'Хранилище', sVal));
+
+        var swPct = m.swapTotalKB ? Math.round(m.swapUsedKB * 100 / m.swapTotalKB) : 0;
+        var swCls = swPct >= 80 ? 'danger' : (swPct >= 45 ? 'warn' : '');
+        var swVal = m.swapTotalKB > 0 ? (formatKB(m.swapUsedKB) + ' / ' + formatKB(m.swapTotalKB)) : 'Не активен';
+        stats.appendChild(makeStatCard('c2', swPct, swCls, 'Swap', swVal));
+
+        var body = document.getElementById('body');
+        body.className = '';
+        body.innerHTML = '';
+        body.scrollTop = 0;
+
+        // Section: safe cleanup
+        addSection(body, 'cache', 'Кэш и мусор', function (sb) {
+            var anyCache = false;
+            (d.targets || []).forEach(function (t) {
+                if (t.sizeKB > 0 || t.kind === 'dangling') {
+                    addRow(sb, 'target:' + t.id, t.title, t.desc, t.sizeKB, t.risk, t.risk === 'safe' ? 'Безопасно' : 'Осторожно');
+                    anyCache = true;
+                }
+            });
+            (d.orphans || []).forEach(function (o) {
+                var badge = o.kind === 'leftover' ? 'Остатки' : (o.kind === 'shadowed' ? 'Неактивная копия' : 'Предустановлено');
+                addRow(sb, 'orphan:' + o.id, o.title, o.desc, o.sizeKB, o.risk, badge);
+                anyCache = true;
+            });
+            if (!anyCache) {
+                sb.appendChild(el('div', 'empty-note', 'Мусор не найден.'));
+            }
+        });
+
+        // Section: RAM cache
+        var cacheKB = (d.memory.cachedKB || 0) + (d.memory.buffersKB || 0);
+        addSection(body, 'ramcache', 'Кэш ОЗУ', function (sb) {
+            addRow(sb, 'action:drop_caches', 'Очистить кэш ядра', 'Освобождается временно, пересоздаётся автоматически', cacheKB, 'safe', 'Безопасно');
+        });
+
+        // Section: apps
+        if ((d.apps || []).length) {
+            addSection(body, 'apps', 'Приложения', function (sb) {
+                d.apps.forEach(function (a) {
+                    var desc = (a.version || '—') + ' · ' + (a.kind === 'dev' ? 'вручную' : 'магазин');
+                    if (a.running) desc += ' · запущено';
+                    addRow(sb, 'app:' + a.id, a.title, desc, a.sizeKB, 'danger', 'Удалить');
+                });
+            });
+        }
+
+        // Section: running
+        if ((d.running || []).length) {
+            addSection(body, 'running', 'Запущенные', function (sb) {
+                d.running.forEach(function (r) {
+                    var desc = r.rssKB > 0 ? ('ОЗУ ' + formatKB(r.rssKB)) : 'Запущено в фоне';
+                    addRow(sb, 'run:' + r.id, r.title, desc, r.rssKB, 'warning', 'Закрыть');
+                });
+            });
+        }
+
+        // Section: services
+        if ((d.services || []).length) {
+            addSection(body, 'services', 'Службы', function (sb) {
+                d.services.forEach(function (s) {
+                    addRow(sb, 'svc:' + s.id, s.title, (s.desc || '') + ' · ОЗУ ' + (s.rssKB > 0 ? formatKB(s.rssKB) : '—'), s.rssKB, s.risk || 'warning', 'Остановить');
+                });
+            });
+        }
+
+        // Section: autostart
+        if ((d.autostart || []).length) {
+            addSection(body, 'autostart', 'Автозапуск', function (sb) {
+                d.autostart.forEach(function (a) {
+                    addAutostartRow(sb, a);
+                });
+                var btn = el('div', 'sec-action disabled', 'Изменений в автозапуске нет');
+                btn.id = 'save-auto-btn';
+                btn.setAttribute('data-focusable', '1');
+                btn.setAttribute('data-action', 'save-autostart');
+                btn.onclick = function () { setFocusTo(btn); doAction('save-autostart'); };
+                sb.appendChild(btn);
+            });
+        }
+
+        document.getElementById('bottom').style.display = '';
+        updateSectionCounts();
+        updateSaveAutostartBtn();
+        updateCleanBtn();
+    }
+
+    function renderLoading() {
+        var stats = document.getElementById('stats');
+        stats.style.display = 'none';
+        stats.innerHTML = '';
+        document.getElementById('sysinfo').textContent = 'Подключение...';
+        document.getElementById('bottom').style.display = 'none';
+        var body = document.getElementById('body');
+        body.className = 'full';
+        body.innerHTML = '';
+        var c = el('div', 'center-msg');
+        c.appendChild(el('div', 'spinner'));
+        c.appendChild(el('div', 'big', 'Сканирование ТВ...'));
+        c.appendChild(el('div', 'sub', 'Это может занять несколько секунд'));
+        body.appendChild(c);
+    }
+
+    function renderError() {
+        var stats = document.getElementById('stats');
+        stats.style.display = 'none';
+        stats.innerHTML = '';
+        document.getElementById('sysinfo').textContent = 'Ошибка';
+        document.getElementById('bottom').style.display = 'none';
+        var body = document.getElementById('body');
+        body.className = 'full';
+        body.innerHTML = '';
+        var c = el('div', 'center-msg compact');
+        c.appendChild(el('div', 'big', 'Нет связи со службой очистки'));
+        c.appendChild(el('div', 'sub err', state.error || 'Неизвестная ошибка'));
+        c.appendChild(el('div', 'sub', 'Перезагрузите ТВ или запустите start.sh по SSH'));
+        body.appendChild(c);
+        var retry = el('div', 'sum-btn', 'Повторить');
+        retry.setAttribute('data-focusable', '1');
+        retry.setAttribute('data-action', 'rescan');
+        retry.onclick = function () { doAction('rescan'); };
+        body.appendChild(retry);
+        var exit = el('div', 'sum-btn secondary', 'Закрыть');
+        exit.setAttribute('data-focusable', '1');
+        exit.setAttribute('data-action', 'exit');
+        exit.onclick = function () { doAction('exit'); };
+        body.appendChild(exit);
+    }
+
+    function renderSummary() {
+        var stats = document.getElementById('stats');
+        stats.style.display = 'none';
+        stats.innerHTML = '';
+        document.getElementById('sysinfo').textContent = 'Результат';
+        document.getElementById('bottom').style.display = 'none';
+        var body = document.getElementById('body');
+        body.className = 'full';
+        body.innerHTML = '';
+        var r = state.result;
+        var hasErr = r.errors && r.errors.length > 0;
+        var anyDone = r.freed.storageKB > 0 || r.freed.ramKB > 0 || (r.removedApps && r.removedApps.length) || (r.closedApps && r.closedApps.length) || (r.stoppedServices && r.stoppedServices.length);
+        var headText = r.freed.storageKB > 0
+            ? ('Освобождено ' + r.freed.storageText + (hasErr ? ' (с ошибками)' : ''))
+            : (hasErr ? (anyDone ? 'Готово (с ошибками)' : 'Завершено с ошибками') : '✓ Готово');
+        body.appendChild(el('div', 'sum-big', headText));
+        var grid = el('div', 'sum-grid');
+        function addCell(v, l) {
+            var c = el('div', 'sum-cell');
+            c.appendChild(el('div', 'v', v));
+            c.appendChild(el('div', 'l', l));
+            grid.appendChild(c);
+        }
+        addCell(r.freed.storageText, 'Flash');
+        addCell('≈ ' + r.freed.ramText, 'ОЗУ');
+        addCell(String(r.removedApps.length), 'Удалено прил.');
+        addCell(String(r.closedApps.length), 'Закрыто прил.');
+        addCell(String(r.stoppedServices.length), 'Остановлено');
+        body.appendChild(grid);
+        if (hasErr) {
+            body.appendChild(el('div', 'sum-err', 'Ошибки: ' + r.errors.slice(0, 8).join(' · ')));
+        }
+        var again = el('div', 'sum-btn', 'Сканировать снова');
+        again.setAttribute('data-focusable', '1');
+        again.setAttribute('data-action', 'rescan');
+        again.onclick = function () { doAction('rescan'); };
+        body.appendChild(again);
+        var exit = el('div', 'sum-btn secondary', 'Закрыть');
+        exit.setAttribute('data-focusable', '1');
+        exit.setAttribute('data-action', 'exit');
+        exit.onclick = function () { doAction('exit'); };
+        body.appendChild(exit);
+    }
+
+    /* ── Render dispatcher ── */
+    function render() {
+        document.getElementById('hints').textContent = '↑↓ выбор · Enter действие · Back выход';
+        if (state.busy && !state.scan) renderLoading();
+        else if (state.error && !state.scan) renderError();
+        else if (state.screen === 'summary') renderSummary();
+        else renderMain();
+        focusables = collectFocusables();
+        if (state.focus >= focusables.length) state.focus = 0;
+        applyFocus();
+        report('render ' + state.screen + ' vp=' + window.innerWidth + 'x' + window.innerHeight + ' focus=' + state.focus + '/' + focusables.length);
+    }
+
+    /* ── Overlay helpers ── */
+    function buildDialogShell() {
+        var overlay = document.getElementById('overlay');
+        overlay.innerHTML = '';
+        var tbl = el('div', 'dlg-table');
+        var cell = el('div', 'dlg-cell');
+        var dlg = el('div', 'dlg');
+        cell.appendChild(dlg);
+        tbl.appendChild(cell);
+        overlay.appendChild(tbl);
+        return { overlay: overlay, dlg: dlg };
+    }
+
+    function showBusy(title, subtitle) {
+        var s = buildDialogShell();
+        s.dlg.style.textAlign = 'center';
+        s.dlg.appendChild(el('div', 'spinner'));
+        s.dlg.appendChild(el('div', 'dlg-t', title || 'Очистка...'));
+        s.dlg.appendChild(el('div', 'dlg-b', subtitle || 'Не выключайте ТВ'));
+        s.overlay.className = '';
+        state.overlayMode = 'busy';
+        focusables = [];
+    }
+
+    function hideOverlay() {
+        var overlay = document.getElementById('overlay');
+        overlay.className = 'hidden';
+        overlay.innerHTML = '';
+        state.overlayMode = null;
+        state.focus = 0;
+        focusables = collectFocusables();
+        applyFocus();
+    }
+
+    function showConfirm(title, text, yesLabel) {
+        var s = buildDialogShell();
+        s.dlg.appendChild(el('div', 'dlg-t', title));
+        s.dlg.appendChild(el('div', 'dlg-b', text));
+        var acts = el('div', 'dlg-acts');
+        var yes = el('div', 'dlg-btn go', yesLabel || 'Да, очистить');
+        yes.setAttribute('data-focusable', '1');
+        yes.setAttribute('data-action', 'confirm');
+        yes.onclick = function () { doAction('confirm'); };
+        var no = el('div', 'dlg-btn', 'Отмена');
+        no.setAttribute('data-focusable', '1');
+        no.setAttribute('data-action', 'cancel');
+        no.onclick = function () { doAction('cancel'); };
+        acts.appendChild(yes);
+        acts.appendChild(no);
+        s.dlg.appendChild(acts);
+        s.overlay.className = '';
+        state.overlayMode = 'dialog';
+        state.focus = 0;
+        focusables = collectFocusables();
+        applyFocus();
+    }
+
+    function showMessage(title, text) {
+        var s = buildDialogShell();
+        s.dlg.appendChild(el('div', 'dlg-t', title));
+        s.dlg.appendChild(el('div', 'dlg-b', text));
+        var acts = el('div', 'dlg-acts');
+        var ok = el('div', 'dlg-btn go single', 'Понятно');
+        ok.setAttribute('data-focusable', '1');
+        ok.setAttribute('data-action', 'cancel');
+        ok.onclick = function () { doAction('cancel'); };
+        acts.appendChild(ok);
+        s.dlg.appendChild(acts);
+        s.overlay.className = '';
+        state.overlayMode = 'dialog';
+        state.focus = 0;
+        focusables = collectFocusables();
+        applyFocus();
+    }
+
+    /* ── Actions ── */
+    function exitApp() {
+        try { window.close(); } catch (e) {}
+        try { if (window.PalmSystem && PalmSystem.platformBack) PalmSystem.platformBack(); } catch (e) {}
+    }
+
+    function doAction(action) {
+        if (action === 'clean') { cleanSelected(); return; }
+        if (action === 'save-autostart') { saveAutostartSelected(); return; }
+        if (action === 'confirm') {
+            if (state.confirmAction === 'autostart') startSaveAutostart();
+            else startClean();
+            return;
+        }
+        if (action === 'cancel') { if (state.overlayMode !== 'busy') hideOverlay(); return; }
+        if (action === 'back') {
+            if (state.overlayMode === 'dialog') { hideOverlay(); return; }
+            exitApp();
+            return;
+        }
+        if (action === 'rescan') {
+            state.scan = null; state.result = null; state.error = null;
+            state.screen = 'main'; state.focus = 0;
+            loadScan();
+            return;
+        }
+        if (action === 'exit') { exitApp(); return; }
+        if (action.indexOf('toggle-sec:') === 0) {
+            toggleSection(action.substring(11));
+        }
+    }
+
+    function activateFocus() {
+        var f = focusables[state.focus];
+        if (!f) return;
+        var toggleKey = f.getAttribute('data-toggle');
+        if (toggleKey) { toggle(toggleKey); return; }
+        var autoKey = f.getAttribute('data-auto-toggle');
+        if (autoKey) { toggleAutostart(autoKey); return; }
+        var action = f.getAttribute('data-action');
+        if (action) doAction(action);
+    }
+
+    function cleanSelected() {
+        var req = buildCleanRequest();
+        var count = req.targets.length + req.orphans.length + req.removeApps.length + req.closeApps.length + req.services.length + (req.dropCaches ? 1 : 0);
+        if (!count) return;
+        state.pendingClean = req;
+        state.confirmAction = 'clean';
+        var lines = [];
+        if (req.targets.length || req.orphans.length) lines.push('Кэши и остатки.');
+        if (req.removeApps.length) lines.push('Удалить приложений: ' + req.removeApps.length + '.');
+        if (req.closeApps.length) lines.push('Закрыть приложений: ' + req.closeApps.length + '.');
+        if (req.services.length) lines.push('Остановить служб: ' + req.services.length + '.');
+        if (req.dropCaches) lines.push('Очистка кэша ОЗУ.');
+        lines.push('Действие необратимо.');
+        showConfirm('Выполнить очистку?', lines.join(' '), 'Да, очистить');
+    }
+
+    function saveAutostartSelected() {
+        var st = autostartStats();
+        if (!st.dirty) return;
+        var list = (state.scan && state.scan.autostart) || [];
+        var newlyOff = 0;
+        var newlyOn = 0;
+        var btOff = false;
+        list.forEach(function (a) {
+            var cur = !!state.autoEnabled[a.id];
+            var orig = !!state.autoOriginal[a.id];
+            if (!cur && orig) {
+                newlyOff++;
+                if (a.id === 'btmngr') btOff = true;
+            } else if (cur && !orig) {
+                newlyOn++;
+            }
+        });
+        state.confirmAction = 'autostart';
+        var lines = [];
+        if (newlyOff > 0) lines.push('Отключить из автозапуска и остановить: ' + newlyOff + '.');
+        if (newlyOn > 0) lines.push('Вернуть в автозапуск: ' + newlyOn + ' (заработает после перезагрузки).');
+        if (btOff) lines.push('ВНИМАНИЕ: отключение Bluetooth может отключить Magic Remote!');
+        showConfirm('Сохранить автозапуск?', lines.join(' '), 'Да, сохранить');
+    }
+
+    function startSaveAutostart() {
+        var list = (state.scan && state.scan.autostart) || [];
+        var disabled = [];
+        list.forEach(function (a) {
+            if (!state.autoEnabled[a.id]) disabled.push(a.id);
+        });
+        state.busy = true;
+        showBusy('Сохранение...', 'Применение настроек автозапуска');
+        report('autostart save: disabled=' + disabled.join(','));
+        xhr('POST', '/autostart', { disabled: disabled }, function (status, data) {
+            state.busy = false;
+            hideOverlay();
+            if (status !== 200 || !data || !data.disabled) {
+                var msg = (data && data.error) || ('HTTP ' + status);
+                showMessage('Ошибка автозапуска', msg);
+                report('autostart error: ' + msg);
+                return;
+            }
+            var summary = 'Отключено в автозапуске: ' + data.disabled.length + '.';
+            if (data.stopped && data.stopped.length) {
+                summary += ' Остановлено сейчас: ' + data.stopped.length + '.';
+            }
+            if (data.errors && data.errors.length) {
+                summary += ' Ошибки: ' + data.errors.slice(0, 3).join(' · ');
+            }
+            loadScan(function () {
+                showMessage('Автозапуск обновлён', summary);
+            });
+        });
+    }
+
+    function startClean() {
+        var req = state.pendingClean;
+        if (!req) { hideOverlay(); return; }
+        state.pendingClean = null;
+        state.busy = true;
+        showBusy('Очистка...', 'Не выключайте ТВ');
+        report('clean start: ' + JSON.stringify(req));
+        xhr('POST', '/clean', req, function (status, data) {
+            state.busy = false;
+            hideOverlay();
+            if (status !== 200 || !data || !data.freed) {
+                var msg = (data && data.error) || ('HTTP ' + status);
+                showMessage('Ошибка очистки', msg);
+                report('clean error: ' + msg);
+                return;
+            }
+            state.result = data;
+            state.screen = 'summary';
+            state.focus = 0;
+            render();
+            report('clean done: flash=' + data.freed.storageText + ' ram=' + data.freed.ramText + ' errors=' + (data.errors || []).length);
+        });
+    }
+
+    function loadScan(onDone) {
+        state.busy = true;
+        state.scan = null;
+        state.error = null;
+        state.screen = 'main';
+        state.focus = 0;
+        render();
+        xhr('GET', '/scan', null, function (status, data) {
+            state.busy = false;
+            if (status !== 200 || !data || !data.ok) {
+                state.error = (data && data.error) || ('HTTP ' + status);
+                render();
+                report('scan error: ' + state.error);
+                return;
+            }
+            state.scan = data;
+            initSelections(data);
+            state.screen = 'main';
+            state.focus = 0;
+            render();
+            report('scan ok: apps=' + data.apps.length + ' orphans=' + data.orphans.length + ' running=' + data.running.length + ' services=' + data.services.length);
+            if (onDone) onDone();
+        });
+    }
+
+    /* ── Key handler ── */
+    document.addEventListener('keydown', function (e) {
+        var k = e.keyCode;
+        if (state.overlayMode === 'busy') { e.preventDefault(); return; }
+        if (k === 38) { moveFocus(-1); e.preventDefault(); }
+        else if (k === 40) { moveFocus(1); e.preventDefault(); }
+        else if (k === 37 && state.overlayMode === 'dialog') { moveFocus(-1); e.preventDefault(); }
+        else if (k === 39 && state.overlayMode === 'dialog') { moveFocus(1); e.preventDefault(); }
+        else if (k === 33 || k === 427) { moveFocus(-5); e.preventDefault(); }
+        else if (k === 34 || k === 428) { moveFocus(5); e.preventDefault(); }
+        else if (k === 13) { activateFocus(); e.preventDefault(); }
+        else if (k === 461 || k === 8 || k === 27) { doAction('back'); e.preventDefault(); }
+    });
+
+    window.onerror = function (msg, src, line) {
+        report('JS ERROR: ' + msg + ' line=' + line);
+    };
+
+    document.getElementById('clean-btn').onclick = function () {
+        var btn = document.getElementById('clean-btn');
+        setFocusTo(btn);
+        doAction('clean');
+    };
+
+    loadScan();
+})();
+</script>
+</body>
+</html>

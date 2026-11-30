@@ -1,0 +1,17 @@
+/media/developer/apps/usr/palm/applications	com.cristian.turboriviera	7828	Turbo Riviera	1.0.1
+/media/developer/apps/usr/palm/applications	com.lampac.twitch	44	Lampac	1.0.0
+/media/developer/apps/usr/palm/applications	com.rezkatv.app	9636		
+/media/developer/apps/usr/palm/applications	com.sancho.youtuberelay	80	YouTube Relay	1.0.0
+/media/developer/apps/usr/palm/applications	com.sanchomutant.wifishortcut	152	Wi-Fi	1.0.0
+/media/developer/apps/usr/palm/applications	com.webosbyebyedpi.app	24		
+/media/developer/apps/usr/palm/applications	com.zona.app	2148	Zona	3.2.2
+/media/developer/apps/usr/palm/applications	io.lift.webos	2176	Lift	0.2.57
+/media/developer/apps/usr/palm/applications	org.webosbrew.hbchannel	2536	Homebrew Channel	0.7.2
+/media/developer/apps/usr/palm/applications	org.xbmc.kodi	288		
+/media/developer/apps/usr/palm/applications	torrserv.matrix.app	50308	Torrserver MatriX	0.3.9
+/media/developer/apps/usr/palm/applications	wals.msx	64	WALS-msx	2.0.0
+/media/developer/apps/usr/palm/applications	youtube.leanback.v4	1820	YouTube AdFree	0.5.3
+/media/cryptofs/apps/usr/palm/applications	com.27668.188461	1204	LG Cinema	0.0.5
+/media/cryptofs/apps/usr/palm/applications	de.benzac.msx	5800	Media Station X	1.1.165
+/media/cryptofs/apps/usr/palm/applications	start	616	START: Watch movies, TV series	0.0.21
+/media/cryptofs/apps/usr/palm/applications	youtube.leanback.v4	2624	YouTube	1.0.36

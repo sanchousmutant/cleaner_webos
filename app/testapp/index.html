@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cleaner Test</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #12161c; color: #e8edf2; font-family: sans-serif; }
+  #wrap { padding: 48px 64px; }
+  h1 { font-size: 44px; margin: 0 0 24px 0; color: #50c88c; }
+  #out { font-size: 24px; line-height: 1.5; }
+  .ok { color: #6fe0a8; }
+  .err { color: #ff7b72; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>Cleaner Test</h1>
+  <div id="out">loading...</div>
+</div>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function line(text, cls) {
+    var d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = text;
+    out.appendChild(d);
+  }
+  function report(text) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', 'http://127.0.0.1:9988/report?msg=' + encodeURIComponent(text), true);
+      x.send();
+    } catch (e) {}
+  }
+  line('webOS: ' + (typeof webOS));
+  line('PalmSystem: ' + (typeof PalmSystem));
+  report('app loaded webOS=' + (typeof webOS) + ' PalmSystem=' + (typeof PalmSystem));
+
+  var xhr = new XMLHttpRequest();
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState === 4) {
+      line('XHR status: ' + xhr.status, xhr.status === 200 ? 'ok' : 'err');
+      line('XHR body: ' + xhr.responseText);
+      report('xhr status=' + xhr.status + ' body=' + xhr.responseText);
+    }
+  };
+  xhr.open('GET', 'http://127.0.0.1:9988/ping', true);
+  try {
+    xhr.send();
+  } catch (e) {
+    line('XHR error: ' + e, 'err');
+    report('xhr error ' + e);
+  }
+  setTimeout(function () { report('still alive after 5s'); }, 5000);
+})();
+</script>
+</body>
+</html>

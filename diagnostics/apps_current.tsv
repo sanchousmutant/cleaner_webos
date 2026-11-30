@@ -1,0 +1,77 @@
+com.webos.app.browser	Веб-браузер	0	True	/mnt/otncabi/usr/palm/applications/com.webos.app.browser
+com.webos.app.inputpicker	Выбор входа	0	True	/usr/palm/applications/com.webos.app.inputpicker
+com.webos.app.cpdownloadcenter	Загрузка Premium	0	True	/usr/palm/applications/com.webos.app.cpdownloadcenter
+com.webos.app.inputmgr	Источник входа	0	True	/usr/palm/applications/com.webos.app.inputmgr
+com.webos.app.camera	Камера	0	True	/usr/palm/applications/com.webos.app.camera
+com.webos.app.externalinput.component	Компонент	0	True	/usr/palm/applications/com.webos.app.externalinput.component
+com.webos.app.store-demo	Магазин (Демо)	0	True	/usr/palm/applications/com.webos.app.store-demo
+com.webos.app.smartwizard	Мастер Настроек	0	True	/usr/palm/applications/com.webos.app.smartwizard
+com.webos.app.connectionwizard	Менеджер подключений	0	True	/usr/palm/applications/com.webos.app.connectionwizard
+com.webos.app.reminder	Напоминание	0	True	/usr/palm/applications/com.webos.app.reminder
+com.palm.app.settings	Настройки	0	True	/usr/palm/applications/com.palm.app.settings
+com.webos.app.tvtutorial	Настройте угол камеры	0	True	/usr/palm/applications/com.webos.app.tvtutorial
+com.webos.app.softwareupdate	Обновление ПО	0	True	/usr/palm/applications/com.webos.app.softwareupdate
+com.palm.app.firstuse	Первое использование	0	True	/usr/palm/applications/com.palm.app.firstuse
+com.webos.app.channelsetting	Поиск каналов	0	True	/usr/palm/applications/com.webos.app.channelsetting
+com.webos.app.channeledit	РЕДАКТОР КАНАЛОВ	0	True	/usr/palm/applications/com.webos.app.channeledit
+com.webos.app.adapp	Реклама	0	True	/mnt/otncabi/usr/palm/applications/com.webos.app.adapp
+com.webos.app.tvuserguide	Рук-во пользователя	0	True	/usr/palm/applications/com.webos.app.tvuserguide
+com.webos.app.livetv	ТВ (LiveTV)	0	True	/usr/palm/applications/com.webos.app.livetv
+com.webos.app.tvguide	Телегид	0	True	/usr/palm/applications/com.webos.app.tvguide
+com.webos.app.notificationcenter	Уведомления	0	True	/usr/palm/applications/com.webos.app.notificationcenter
+com.webos.app.membership	Членство в клубе LG	0	True	/mnt/otncabi/usr/palm/applications/com.webos.app.membership
+com.webos.app.externalinput.av1	AV	0	True	/usr/palm/applications/com.webos.app.externalinput.av1
+com.webos.app.externalinput.scart	AV1	0	True	/usr/palm/applications/com.webos.app.externalinput.scart
+com.webos.app.externalinput.av2	AV2	0	True	/usr/palm/applications/com.webos.app.externalinput.av2
+com.webos.app.brandshop	Brand Shop	0	True	/mnt/otncabi/usr/palm/applications/com.webos.app.brandshop
+com.webos.app.cheeringtv	Cheering Mode	0	True	/mnt/otncabi/usr/palm/applications/com.webos.app.cheeringtv
+com.sancho.cleanertest	Cleaner Test	0	True	/media/developer/apps/usr/palm/applications/com.sancho.cleanertest
+com.webos.app.crb	Connected Red Button	0	True	/usr/palm/applications/com.webos.app.crb
+com.webos.app.container	Enyo (2.3.0) App Container	0	True	/usr/palm/applications/com.webos.app.container
+com.webos.app.facebooklogin	Facebook	0	True	/mnt/otncabi/usr/palm/applications/com.webos.app.facebooklogin
+com.webos.app.fingergesture	Finger Gesture App	0	True	/usr/palm/applications/com.webos.app.fingergesture
+com.webos.app.hdmi1	HDMI-1	0	True	/usr/palm/applications/com.webos.app.hdmi1
+com.webos.app.hdmi2	HDMI-2	0	True	/usr/palm/applications/com.webos.app.hdmi2
+com.webos.app.hdmi3	HDMI-3	0	True	/usr/palm/applications/com.webos.app.hdmi3
+com.webos.app.hdmi4	HDMI-4	0	True	/usr/palm/applications/com.webos.app.hdmi4
+org.webosbrew.hbchannel	Homebrew Channel	0	True	/media/developer/apps/usr/palm/applications/org.webosbrew.hbchannel
+com.webos.app.inputcommon	InputCommon	0	True	/usr/palm/applications/com.webos.app.inputcommon
+com.webos.app.installation	Installation Settings	0	True	/usr/palm/applications/com.webos.app.installation
+com.lampac.twitch	Lampac	0	True	/media/developer/apps/usr/palm/applications/com.lampac.twitch
+com.webos.app.capturetv	LG Photo Editor	0	True	/usr/palm/applications/com.webos.app.capturetv
+com.webos.app.discovery	LG Store	0	True	/mnt/otncabi/usr/palm/applications/com.webos.app.discovery
+io.lift.webos	Lift	0	True	/media/developer/apps/usr/palm/applications/io.lift.webos
+com.webos.app.livemenuplayer-inav1	LiveMenuPlayerAV1	0	True	/usr/palm/applications/com.webos.app.livemenuplayer-inav1
+com.webos.app.livemenuplayer-inav2	LiveMenuPlayerAV2	0	True	/usr/palm/applications/com.webos.app.livemenuplayer-inav2
+com.webos.app.livemenuplayer-incomponent	LiveMenuPlayerComponent	0	True	/usr/palm/applications/com.webos.app.livemenuplayer-incomponent
+com.webos.app.livemenuplayer-inhdmi1	LiveMenuPlayerHdmi1	0	True	/usr/palm/applications/com.webos.app.livemenuplayer-inhdmi1
+com.webos.app.livemenuplayer-inhdmi2	LiveMenuPlayerHdmi2	0	True	/usr/palm/applications/com.webos.app.livemenuplayer-inhdmi2
+com.webos.app.livemenuplayer-inhdmi3	LiveMenuPlayerHdmi3	0	True	/usr/palm/applications/com.webos.app.livemenuplayer-inhdmi3
+com.webos.app.livemenuplayer-inhdmi4	LiveMenuPlayerHdmi4	0	True	/usr/palm/applications/com.webos.app.livemenuplayer-inhdmi4
+com.webos.app.livemenuplayer-inscart	LiveMenuPlayerScart	0	True	/usr/palm/applications/com.webos.app.livemenuplayer-inscart
+com.webos.app.livemenuplayer-intv	LiveMenuPlayerTV	0	True	/usr/palm/applications/com.webos.app.livemenuplayer-intv
+com.webos.app.acrhdmi4	LivePlus	0	True	/usr/palm/applications/com.webos.app.acrhdmi4
+com.webos.app.acrhdmi1	LivePlus	0	True	/usr/palm/applications/com.webos.app.acrhdmi1
+com.webos.app.acrcomponent	LivePlus	0	True	/usr/palm/applications/com.webos.app.acrcomponent
+com.webos.app.acroverlay	LivePlus	0	True	/usr/palm/applications/com.webos.app.acroverlay
+com.webos.app.acrcard	LivePlus	0	True	/usr/palm/applications/com.webos.app.acrcard
+com.webos.app.acrhdmi3	LivePlus	0	True	/usr/palm/applications/com.webos.app.acrhdmi3
+com.webos.app.acrhdmi2	LivePlus	0	True	/usr/palm/applications/com.webos.app.acrhdmi2
+com.webos.app.tvhotkey	Local Control Panel	0	True	/usr/palm/applications/com.webos.app.tvhotkey
+com.webos.app.dvrpopup	Local Control Panel	0	True	/usr/palm/applications/com.webos.app.dvrpopup
+de.benzac.msx	Media Station X	5688891	True	/media/cryptofs/apps/usr/palm/applications/de.benzac.msx
+com.webos.app.mvpdwin	MVPDWin	0	True	/usr/palm/applications/com.webos.app.mvpdwin
+com.webos.app.screensaver	Screen Saver	0	True	/usr/palm/applications/com.webos.app.screensaver
+com.webos.app.miracast	Screen Share	0	True	/mnt/otncabi/usr/palm/applications/com.webos.app.miracast
+com.webos.app.smartshare	SmartShare	0	True	/usr/palm/applications/com.webos.app.smartshare
+torrserv.matrix.app	Torrserver MatriX	0	True	/media/developer/apps/usr/palm/applications/torrserv.matrix.app
+com.cristian.turboriviera	Turbo Riviera	0	True	/media/developer/apps/usr/palm/applications/com.cristian.turboriviera
+com.webos.app.tvsimpleviewer	Viewer	0	True	/usr/palm/applications/com.webos.app.tvsimpleviewer
+com.webos.app.voicecn	Voice App	0	True	/usr/palm/applications/com.webos.app.voicecn
+com.webos.app.voice	Voice App	0	True	/usr/palm/applications/com.webos.app.voice
+wals.msx	WALS-msx	0	True	/media/developer/apps/usr/palm/applications/wals.msx
+com.webos.app.webapphost	Web App	0	True	/usr/palm/applications/com.webos.app.webapphost
+com.sanchomutant.wifishortcut	Wi-Fi	0	True	/media/developer/apps/usr/palm/applications/com.sanchomutant.wifishortcut
+youtube.leanback.v4	YouTube	2123597	True	/media/cryptofs/apps/usr/palm/applications/youtube.leanback.v4
+com.sancho.youtuberelay	YouTube Relay	0	True	/media/developer/apps/usr/palm/applications/com.sancho.youtuberelay
+com.zona.app	Zona	0	True	/media/developer/apps/usr/palm/applications/com.zona.app
