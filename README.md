@@ -123,7 +123,6 @@ cleaner_webos/
 │   ├── cleaner-daemon.js                  # HTTP-демон (127.0.0.1:9988 + read-only 0.0.0.0:9989, v1.2.2)
 │   ├── start.sh                           # Запуск демона
 │   └── stop.sh                            # Остановка демона
-├── diagnostics/                           # Скрипт diag.sh и дампы диагностики ТВ
 ├── dist/
 │   └── com.sancho.cleaner_1.2.0_all.ipk   # Собранный IPK-пакет
 ├── tools/
