@@ -14,6 +14,7 @@
   <p>
     <a href="#скриншоты">Скриншоты</a> ·
     <a href="#возможности">Возможности</a> ·
+    <a href="#клиенты-для-пк-и-телефона">Клиенты</a> ·
     <a href="#интерфейс-и-управление">Управление</a> ·
     <a href="#структура-проекта">Структура проекта</a> ·
     <a href="#api-локального-демона">API демона</a> ·
@@ -91,6 +92,36 @@
 
 ---
 
+## Клиенты для ПК и телефона
+
+Кроме приложения на ТВ и веб-установщика `tools/setup-web.js` в репозитории есть два полноценных клиента:
+
+| Клиент | Платформы | Что делает | Документация |
+| --- | --- | --- | --- |
+| **Go-клиент** (`pc-setup/`) | Windows, macOS, Linux | Локальный веб-интерфейс, SSH-установка, пульт очистки, логи, обновление ассетов, SSDP | [`pc-setup/README.md`](pc-setup/README.md) |
+| **Flutter-клиент** (`mobile-client/`) | Android 5.0+ | Трёхстраничный мобильный клиент: подключение и установка (под спойлерами, SSDP), пульт очистки (кэши, ОЗУ, фоновые процессы и автозапуск), синхронизация с GitHub и логи (`:9989` / SSH) | [`mobile-client/README.md`](mobile-client/README.md) |
+
+Оба клиента:
+
+- используют SSH `cat >` вместо SCP/SFTP (совместимо со старым Dropbear без SFTP);
+- нормализуют переводы строк в `.js`/`.sh`;
+- настраивают автозапуск `/var/lib/webosbrew/init.d/70-cleanerdaemon` и проверяют `run-parts --test`;
+- устанавливают IPK через `luna-send -i` и запускают `com.sancho.cleaner`;
+- обращаются к демону по loopback через SSH-команды (`curl`/`wget`/`node`).
+
+Готовые сборки публикуются в **GitHub Releases** по тегу `v*`:
+
+| Артефакт | Описание |
+| --- | --- |
+| `cleaner-tv-windows-amd64.exe` | Windows x64 (без консольного окна) |
+| `cleaner-tv-linux-amd64` | Linux x64 |
+| `cleaner-tv-macos-universal.dmg` / `.zip` | macOS universal (Intel + Apple Silicon) |
+| `cleaner-tv-android.apk` | Android APK |
+
+Сборка выполняется workflow `.github/workflows/build-clients.yml` (Go 1.22, Flutter 3.24.5, JDK 17).
+
+---
+
 ## Интерфейс и управление
 
 - **Фирменная палитра LG / webOS**: тёмная тема на базе официальных цветов LG (`Black #000000`, `Warm Gray 01–06 #262626`–`#F0ECE4`, `Active Red #FD312E`, `Heritage Red #A50034`) и фирменного серого **webOS** (`#747A7E`).
@@ -127,6 +158,10 @@ cleaner_webos/
 │   └── com.sancho.cleaner_1.2.0_all.ipk   # Собранный IPK-пакет
 ├── tools/
 │   └── setup-web.js                       # Универсальный SSH-установщик демона с веб-интерфейсом
+├── pc-setup/                              # Go-клиент: локальный веб-пульт, SSH-установщик, сборки для ПК
+├── mobile-client/                         # Flutter-клиент для Android
+├── .github/workflows/
+│   └── build-clients.yml                  # CI: сборка ПК-клиентов, APK и GitHub Release
 ├── install_app.sh                         # Шаблон команды установки IPK на ТВ
 ├── launch_app.sh                          # Запуск приложения через luna-send
 ├── preview_autostart.png                  # Превью главного экрана (палитра LG / webOS, 1280×720)

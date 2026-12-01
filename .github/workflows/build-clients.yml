@@ -1,0 +1,168 @@
+name: Build clients
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows
+          - os: ubuntu-latest
+            target: linux
+          - os: macos-latest
+            target: macos
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: pc-setup/go.sum
+
+      - name: Refresh embedded payload
+        run: |
+          set -euo pipefail
+          mkdir -p pc-setup/dist pc-setup/payload mobile-client/assets/payload
+          rm -f pc-setup/payload/*.ipk mobile-client/assets/payload/*.ipk
+          cp daemon/cleaner-daemon.js daemon/start.sh daemon/stop.sh pc-setup/payload/
+          cp daemon/cleaner-daemon.js daemon/start.sh daemon/stop.sh mobile-client/assets/payload/
+          latest_ipk="$(ls -1 dist/*.ipk | sort | tail -n 1)"
+          test -n "$latest_ipk"
+          cp "$latest_ipk" pc-setup/payload/com.sancho.cleaner_1.2.0_all.ipk
+          cp "$latest_ipk" mobile-client/assets/payload/com.sancho.cleaner_1.2.0_all.ipk
+
+      - name: Build Windows
+        if: matrix.target == 'windows'
+        working-directory: pc-setup
+        run: go build -trimpath -ldflags "-H=windowsgui -s -w" -o dist/cleaner-tv-windows-amd64.exe .
+
+      - name: Build Linux
+        if: matrix.target == 'linux'
+        working-directory: pc-setup
+        env:
+          CGO_ENABLED: "0"
+        run: go build -trimpath -ldflags "-s -w" -o dist/cleaner-tv-linux-amd64 .
+
+      - name: Build macOS app
+        if: matrix.target == 'macos'
+        working-directory: pc-setup
+        run: bash macos/build.sh
+
+      - name: Upload Windows artifact
+        if: matrix.target == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleaner-tv-windows-amd64
+          path: pc-setup/dist/cleaner-tv-windows-amd64.exe
+          if-no-files-found: error
+
+      - name: Upload Linux artifact
+        if: matrix.target == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleaner-tv-linux-amd64
+          path: pc-setup/dist/cleaner-tv-linux-amd64
+          if-no-files-found: error
+
+      - name: Upload macOS artifact
+        if: matrix.target == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleaner-tv-macos
+          path: |
+            pc-setup/dist/cleaner-tv-macos-universal.dmg
+            pc-setup/dist/cleaner-tv-macos-universal.zip
+          if-no-files-found: error
+
+  mobile:
+    name: Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refresh embedded payload
+        run: |
+          set -euo pipefail
+          mkdir -p mobile-client/assets/payload
+          find mobile-client/assets/payload -maxdepth 1 -name '*.ipk' -delete
+          cp daemon/cleaner-daemon.js daemon/start.sh daemon/stop.sh mobile-client/assets/payload/
+          latest_ipk="$(find dist -maxdepth 1 -name '*.ipk' | sort | tail -n 1)"
+          test -n "$latest_ipk"
+          cp "$latest_ipk" mobile-client/assets/payload/com.sancho.cleaner_1.2.0_all.ipk
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+          cache: true
+
+      - name: Ensure Gradle wrapper is executable
+        working-directory: mobile-client/android
+        run: chmod +x gradlew
+
+      - name: Flutter pub get
+        working-directory: mobile-client
+        run: flutter pub get
+
+      - name: Flutter analyze
+        working-directory: mobile-client
+        run: flutter analyze --no-fatal-infos
+
+      - name: Build release APK
+        working-directory: mobile-client
+        run: flutter build apk --release
+
+      - name: Stage APK
+        working-directory: mobile-client
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/cleaner-tv-android.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cleaner-tv-android
+          path: mobile-client/dist/cleaner-tv-android.apk
+          if-no-files-found: error
+
+  release:
+    name: GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, mobile]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -la release-assets
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true

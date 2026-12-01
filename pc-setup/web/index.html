@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="cleaner-token" content="__SESSION_TOKEN__">
+<title>Очистка ТВ — установка и пульт LG webOS</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><span></span></div>
+    <div>
+      <h1>Очистка ТВ</h1>
+      <p>Установка и удалённое управление для LG webOS</p>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="pill" id="assetPill">Ассеты: загрузка…</span>
+    <span class="pill dim" id="versionPill">клиент</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card connection-card">
+    <div class="card-head">
+      <div>
+        <h2>Подключение к ТВ</h2>
+        <p class="hint">По умолчанию в Homebrew Channel: пользователь <code>root</code>, пароль <code>alpine</code>, порт <code>22</code>.</p>
+      </div>
+      <span class="state-dot" id="connState">не проверено</span>
+    </div>
+    <div class="conn-grid">
+      <div class="field host-field">
+        <label for="host">IP-адрес или hostname</label>
+        <input id="host" type="text" placeholder="192.168.1.120" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="port">Порт SSH</label>
+        <input id="port" type="number" min="1" max="65535" value="22">
+      </div>
+      <div class="field">
+        <label for="user">Пользователь</label>
+        <input id="user" type="text" value="root" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="authMode">Авторизация</label>
+        <select id="authMode">
+          <option value="key">SSH-ключ</option>
+          <option value="password">Пароль</option>
+          <option value="auto">Авто (агент / ключи / alpine)</option>
+        </select>
+      </div>
+      <div class="field span-2" id="keyRow">
+        <label for="keyPath">Путь к приватному SSH-ключу</label>
+        <input id="keyPath" type="text" list="keysList" placeholder="~/.ssh/id_ed25519" autocomplete="off" spellcheck="false">
+        <datalist id="keysList"></datalist>
+      </div>
+      <div class="field span-2" id="passRow">
+        <label for="password">Пароль SSH <span class="muted">(не сохраняется на диск)</span></label>
+        <input id="password" type="password" placeholder="alpine" autocomplete="off">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="discoverBtn" type="button">Найти ТВ в сети</button>
+      <button class="btn primary" id="statusBtn" type="button">Проверить подключение</button>
+      <a class="btn ghost hidden" id="logsLink" href="#" target="_blank" rel="noopener">Логи на :9989</a>
+    </div>
+    <div class="discover hidden" id="discoverList"></div>
+    <div class="msg hidden" id="connMsg"></div>
+  </section>
+
+  <nav class="tabs" aria-label="Разделы">
+    <button class="tab active" data-tab="install" type="button">Установка</button>
+    <button class="tab" data-tab="clean" type="button">Пульт очистки</button>
+    <button class="tab" data-tab="logs" type="button">Логи ТВ</button>
+    <button class="tab" data-tab="assets" type="button">Ассеты</button>
+  </nav>
+
+  <section class="tab-panel active" id="tab-install">
+    <section class="card">
+      <div class="card-head">
+        <h2>Состояние ТВ</h2>
+        <button class="btn tiny ghost hidden" id="refreshStatusBtn" type="button">Обновить</button>
+      </div>
+      <div class="stats" id="statusGrid">
+        <p class="hint">Нажмите «Проверить подключение», чтобы увидеть модель, демон и автозапуск.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Установка и запуск</h2>
+      <div class="check-list">
+        <label class="check">
+          <input type="checkbox" id="optCopyDaemon" checked>
+          <span class="check-body">
+            <span class="check-title">Скопировать файлы демона</span>
+            <span class="check-desc">Загружает <code>cleaner-daemon.js</code>, <code>start.sh</code> и <code>stop.sh</code> в <code>/var/lib/webosbrew/cleaner/</code> через <code>cat &gt;</code> с нормализацией LF.</span>
+          </span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="optSetupAutostart" checked>
+          <span class="check-body">
+            <span class="check-title">Добавить в автозапуск</span>
+            <span class="check-desc">Создаёт симлинк <code>/var/lib/webosbrew/init.d/70-cleanerdaemon</code> и проверяет его через <code>run-parts --test</code>.</span>
+          </span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="optStartDaemon" checked>
+          <span class="check-body">
+            <span class="check-title">Запустить / перезапустить демон</span>
+            <span class="check-desc">Выполняет <code>stop.sh</code> и <code>start.sh</code>, затем проверяет <code>/ping</code> на портах 9988 и 9989.</span>
+          </span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="optInstallIpk">
+          <span class="check-body">
+            <span class="check-title">Установить web-приложение (.ipk)</span>
+            <span class="check-desc" id="ipkDesc">Загружает пакет из встроенных ассетов и устанавливает через <code>luna-send</code>.</span>
+          </span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="optLaunchApp" checked>
+          <span class="check-body">
+            <span class="check-title">Запустить приложение после установки</span>
+            <span class="check-desc">Открывает <code>com.sancho.cleaner</code> на телевизоре.</span>
+          </span>
+        </label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="installBtn" type="button">Установить и запустить</button>
+        <button class="btn" id="restartBtn" type="button">Перезапустить демон</button>
+        <button class="btn" id="stopBtn" type="button">Остановить демон</button>
+        <button class="btn danger" id="uninstallBtn" type="button">Удалить с ТВ</button>
+      </div>
+      <div class="msg hidden" id="installMsg"></div>
+      <pre class="log hidden" id="installLog"></pre>
+    </section>
+  </section>
+
+  <section class="tab-panel" id="tab-clean">
+    <section class="card">
+      <div class="card-head">
+        <h2>Состояние ТВ</h2>
+        <button class="btn tiny" id="scanBtn" type="button">Обновить данные</button>
+      </div>
+      <div class="stats" id="metrics">
+        <p class="hint">Пульт работает через SSH: запросы идут к <code>127.0.0.1:9988</code> прямо на телевизоре.</p>
+      </div>
+      <p class="hint" id="scanMeta"></p>
+    </section>
+
+    <section class="card">
+      <h2>Категории очистки</h2>
+      <div class="check-list" id="categories">
+        <p class="hint">Загрузите данные с ТВ, чтобы выбрать категории.</p>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="cleanBtn" type="button" disabled>Очистить выбранное</button>
+        <span class="msg hidden" id="cleanMsg"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Приложения и службы</h2>
+      <details class="group">
+        <summary>Запущенные приложения <span class="badge" id="runningCount">0</span></summary>
+        <div class="check-list" id="runningList"><p class="hint">Нет данных.</p></div>
+      </details>
+      <details class="group">
+        <summary>Фоновые службы <span class="badge" id="servicesCount">0</span></summary>
+        <div class="check-list" id="servicesList"><p class="hint">Нет данных.</p></div>
+      </details>
+      <p class="hint">Отмеченные приложения будут закрыты, отмеченные службы — остановлены. Bluetooth может отключить Magic Remote.</p>
+    </section>
+
+    <section class="card hidden" id="resultCard">
+      <h2>Результат очистки</h2>
+      <div id="resultBox"></div>
+    </section>
+  </section>
+
+  <section class="tab-panel" id="tab-logs">
+    <section class="card">
+      <div class="card-head">
+        <h2>Логи демона</h2>
+        <button class="btn tiny" id="loadLogsBtn" type="button">Загрузить по SSH</button>
+      </div>
+      <p class="hint">Читаются <code>/tmp/cleaner-daemon.log</code> и <code>last-result.json</code>. Веб-просмотр без SSH доступен на порту <code>9989</code>.</p>
+      <pre class="log" id="logsBox">Нажмите «Загрузить по SSH».</pre>
+    </section>
+  </section>
+
+  <section class="tab-panel" id="tab-assets">
+    <section class="card">
+      <h2>Ассеты установки</h2>
+      <div class="stats" id="assetsGrid"></div>
+      <p class="hint">Клиент использует встроенные файлы и может обновить их из GitHub (<code>sanchousmutant/cleaner_webos</code>: <code>daemon/</code> и <code>dist/</code>). При отсутствии сети остаются встроенные ассеты.</p>
+      <div class="actions">
+        <button class="btn primary" id="updateAssetsBtn" type="button">Скачать актуальные с GitHub</button>
+        <button class="btn" id="checkReleaseBtn" type="button">Проверить последний релиз</button>
+      </div>
+      <div class="msg hidden" id="assetsMsg"></div>
+      <pre class="log hidden" id="assetsLog"></pre>
+    </section>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Очистка ТВ · <span id="footerVersion">клиент</span></span>
+  <span>Работает по SSH без SFTP · Dropbear webOS 1.4+</span>
+</footer>
+
+<div class="overlay hidden" id="overlay">
+  <div class="spinner"></div>
+  <div id="overlayText">Выполняется…</div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

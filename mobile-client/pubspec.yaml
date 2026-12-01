@@ -1,0 +1,31 @@
+name: cleaner_tv
+description: Пульт установки и очистки LG webOS TV.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.2.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  dartssh2: ^2.8.2
+  file_picker: ^8.1.2
+  http: ^1.1.0
+  path_provider: ^2.1.2
+  shared_preferences: ^2.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.png
+    - assets/payload/cleaner-daemon.js
+    - assets/payload/start.sh
+    - assets/payload/stop.sh
+    - assets/payload/com.sancho.cleaner_1.2.0_all.ipk

@@ -1,1 +1,14 @@
 diagnostics/
+
+pc-setup/dist/
+pc-setup/build/
+
+mobile-client/build/
+mobile-client/dist/
+mobile-client/.dart_tool/
+mobile-client/.flutter-plugins
+mobile-client/.flutter-plugins-dependencies
+mobile-client/android/.gradle/
+mobile-client/android/local.properties
+mobile-client/android/key.properties
+**/GeneratedPluginRegistrant.java
